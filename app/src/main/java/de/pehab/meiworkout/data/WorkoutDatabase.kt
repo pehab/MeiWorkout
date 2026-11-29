@@ -18,6 +18,8 @@ interface EquipmentDao {
     @Query("SELECT * FROM equipment ORDER BY name")
     fun observeAll(): Flow<List<Equipment>>
 
+    @Query("SELECT * FROM equipment") suspend fun snapshot():List<Equipment>
+    @Query("DELETE FROM equipment") suspend fun clear()
     @Query("SELECT COUNT(*) FROM equipment")
     suspend fun count(): Int
 
@@ -59,6 +61,10 @@ data class CompletedSet(
 )
 
 @Dao interface SessionDao {
+    @Query("SELECT * FROM sessions") suspend fun snapshot():List<TrainingSession>
+    @Query("SELECT * FROM exercise_results") suspend fun resultSnapshot():List<ExerciseResult>
+    @Query("DELETE FROM exercise_results") suspend fun clearResults()
+    @Query("DELETE FROM sessions") suspend fun clearSessions()
     @Query("SELECT r.exerciseKey, r.repetitions, r.durationSeconds, r.weightKg, r.exertion, s.finishedAtEpochMs, s.focus FROM exercise_results r JOIN sessions s ON s.id=r.sessionId WHERE s.finishedAtEpochMs IS NOT NULL AND s.finishedAtEpochMs >= :since")
     suspend fun completedSetsSince(since:Long):List<CompletedSet>
 
@@ -79,6 +85,8 @@ data class CompletedSet(
 data class PerformanceResult(@PrimaryKey(autoGenerate=true) val id:Long=0,val testKey:String,val measuredAt:Long,val value:Double)
 
 @Dao interface PerformanceDao {
+    @Query("SELECT * FROM performance_tests") suspend fun snapshot():List<PerformanceResult>
+    @Query("DELETE FROM performance_tests") suspend fun clear()
     @Query("SELECT * FROM performance_tests ORDER BY measuredAt DESC, id DESC")
     fun observeAll():Flow<List<PerformanceResult>>
     @Insert suspend fun insert(result:PerformanceResult)

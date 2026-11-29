@@ -4,6 +4,13 @@ import android.os.SystemClock
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.app.Activity
+import android.speech.tts.TextToSpeech
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.os.VibrationEffect
+import android.os.Build
+import android.content.Context
+import java.util.Locale
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -171,6 +178,22 @@ import java.time.ZoneId
     var swapping by remember { mutableStateOf(false) }
     var timerRevision by remember { mutableIntStateOf(0) }
     val equipment by vm.equipment.collectAsState()
+    val feedbackContext=LocalContext.current
+    val feedbackPrefs=feedbackContext.getSharedPreferences("training_feedback",0)
+    var voice by remember{mutableStateOf(feedbackPrefs.getBoolean("voice",false))}
+    var vibrate by remember{mutableStateOf(feedbackPrefs.getBoolean("vibration",false))}
+    var ttsReady by remember{mutableStateOf(false)}
+    var tts by remember{mutableStateOf<TextToSpeech?>(null)}
+    DisposableEffect(Unit){
+        val engine=TextToSpeech(feedbackContext){status->ttsReady=status==TextToSpeech.SUCCESS}
+        tts=engine
+        onDispose{engine.stop();engine.shutdown()}
+    }
+    LaunchedEffect(ttsReady){if(ttsReady){val code=tts?.setLanguage(Locale.GERMANY);if(code==TextToSpeech.LANG_MISSING_DATA || code==TextToSpeech.LANG_NOT_SUPPORTED)ttsReady=false}}
+    fun pulse(ms:Long){if(vibrate)runCatching{
+        val v=if(Build.VERSION.SDK_INT>=31)feedbackContext.getSystemService(VibratorManager::class.java)?.defaultVibrator else @Suppress("DEPRECATION") (feedbackContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
+        v?.vibrate(VibrationEffect.createOneShot(ms,VibrationEffect.DEFAULT_AMPLITUDE))
+    }}
     val activity=LocalContext.current as? Activity
     val tone=remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
     DisposableEffect(Unit){
@@ -186,6 +209,13 @@ import java.time.ZoneId
     val plan=state.plan
     val index=state.index
     val step=plan.steps.getOrNull(index)
+    LaunchedEffect(index,step?.exercise?.key,voice,ttsReady,paused){
+        if(voice && ttsReady && !paused && step!=null){
+            val next=plan.steps.getOrNull(index+1)?.exercise?.name.orEmpty()
+            val message=step.exercise.name+(step.reps?.let{" — $it Wiederholungen"} ?: "")+(if(next.isNotEmpty())". Danach $next" else "")
+            tts?.speak(message,TextToSpeech.QUEUE_FLUSH,null,"step-$index")
+        }else if(paused)tts?.stop()
+    }
     fun advance(record:Boolean){
         val s=state
         val current=s.plan.steps.getOrNull(s.index) ?: return
@@ -208,10 +238,10 @@ import java.time.ZoneId
                 val left=(original-((SystemClock.elapsedRealtime()-start)/1000).toInt()).coerceAtLeast(0)
                 if(left<before){
                     commit(state.copy(remaining=left,elapsed=state.elapsed+before-left))
-                    if(state.sound && left in 1..3)tone?.startTone(ToneGenerator.TONE_PROP_BEEP,100)
+                    if(left in 1..3){if(state.sound)tone?.startTone(ToneGenerator.TONE_PROP_BEEP,100);pulse(80)}
                 }
             }
-            if(!paused && original>0 && state.sound)tone?.startTone(ToneGenerator.TONE_PROP_ACK,180)
+            if(!paused && original>0){if(state.sound)tone?.startTone(ToneGenerator.TONE_PROP_ACK,180);pulse(300)}
             if(!paused && state.autoAdvance && step.reps==null && !step.exercise.advanced)advance(true)
         }
     }
@@ -245,6 +275,11 @@ import java.time.ZoneId
                 FilterChip(state.sound,{commit(state.copy(sound=!state.sound))},label={Text("Ton")})
                 FilterChip(state.autoAdvance,{commit(state.copy(autoAdvance=!state.autoAdvance))},label={Text("Auto-Wechsel")})
             }
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                FilterChip(voice,{voice=!voice;feedbackPrefs.edit().putBoolean("voice",voice).apply()},label={Text("Sprache")})
+                FilterChip(vibrate,{vibrate=!vibrate;feedbackPrefs.edit().putBoolean("vibration",vibrate).apply()},label={Text("Vibration")})
+            }
+            if(voice && !ttsReady)Text("Deutsche Sprachausgabe nicht verfügbar oder wird geladen.",style=MaterialTheme.typography.bodySmall)
             plan.steps.getOrNull(index+1)?.let{Text("Als Nächstes: ${it.exercise.name}")}
             Text("%02d:%02d".format(state.remaining/60,state.remaining%60),style=MaterialTheme.typography.displayLarge)
             if(step.reps!=null)OutlinedTextField(state.reps,{commit(state.copy(reps=it.take(6)))},label={Text("Geschaffte Wiederholungen")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
