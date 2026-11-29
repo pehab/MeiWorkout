@@ -381,7 +381,7 @@ object Generator {
         })
     }
 
-    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false,recovery:RecoverySnapshot?=null):WorkoutPlan? {
+    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false,recovery:RecoverySnapshot?=null,history:List<CompletedSet> = emptyList()):WorkoutPlan? {
         require(minutes in 15..90 && location!=TrainingLocation.BOTH)
         val available=equipment.filter { it.location==location || it.location==TrainingLocation.BOTH }
         val pool=Catalog.exercises.filter { ex ->
@@ -408,7 +408,7 @@ object Generator {
         var i=0
         while(remaining>=work+pause){
             val ex=chosen[i++%chosen.size]
-            val reps=ex.reps?.let { when(effort){Effort.EASY->maxOf(1,it*2/3);Effort.MEDIUM->it;Effort.HARD->it} }
+            val reps=Progression.repetitions(ex,effort,history)
             steps.add(WorkoutStep(ex,work,reps))
             steps.add(WorkoutStep(Exercise("rest","Pause",Area.FULL,emptySet()),pause,rest=true))
             remaining-=work+pause

@@ -34,12 +34,15 @@ class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
             catch (e: Exception) { done(false) }
         }
     }
+    var recentSets by mutableStateOf<List<CompletedSet>>(emptyList())
+        private set
     var recovery by mutableStateOf<RecoverySnapshot?>(null)
         private set
     fun refreshRecovery(){
         viewModelScope.launch {
             val now=System.currentTimeMillis()
-            recovery=RecoveryEngine.evaluate(db.sessions().completedSetsSince(now-7L*86400000),now)
+            recentSets=db.sessions().completedSetsSince(now-28L*86400000)
+            recovery=RecoveryEngine.evaluate(recentSets,now)
         }
     }
     fun add(name: String, location: TrainingLocation) {

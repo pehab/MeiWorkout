@@ -24,6 +24,8 @@ import de.pehab.meiworkout.data.*
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable private fun <T> Choices(label:String,values:List<T>,selected:T,onSelect:(T)->Unit,text:(T)->String){
     Text(label,style=MaterialTheme.typography.titleMedium)
@@ -36,6 +38,9 @@ import java.util.Date
 @Composable fun WorkoutScreen(vm:EquipmentViewModel,onActive:(Boolean)->Unit){
     val equipment by vm.equipment.collectAsState()
     LaunchedEffect(Unit){vm.refreshRecovery()}
+    val sessions by vm.sessions.collectAsState()
+    val preferences=LocalContext.current.getSharedPreferences("training_preferences",0)
+    var weeklyGoal by remember { mutableIntStateOf(preferences.getInt("weekly_goal",3).coerceIn(1,6)) }
     var respectRecovery by remember { mutableStateOf(true) }
     var focus by remember { mutableStateOf(Focus.OCR) }
     var area by remember { mutableStateOf(Area.FULL) }
@@ -65,6 +70,19 @@ import java.util.Date
     }else{
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Training planen",style=MaterialTheme.typography.headlineMedium)
+            val today=LocalDate.now()
+            val zone=ZoneId.systemDefault()
+            val done=WeeklyPlanner.completedThisWeek(sessions,today,zone).size
+            Text("Wochenziel: $done / $weeklyGoal Einheiten",style=MaterialTheme.typography.titleMedium)
+            Choices("Einheiten pro Woche",(1..6).toList(),weeklyGoal,{weeklyGoal=it;preferences.edit().putInt("weekly_goal",it).apply()}){it.toString()}
+            vm.recovery?.let{snapshot->
+                val suggestion=WeeklyPlanner.suggest(sessions,today,zone,weeklyGoal,snapshot,minutes)
+                ElevatedCard { Column(Modifier.fillMaxWidth().padding(12.dp)){
+                    Text("Heute empfohlen: "+suggestion.focus.label+" · "+suggestion.area.label)
+                    Text(suggestion.reason,style=MaterialTheme.typography.bodySmall)
+                    TextButton(onClick={focus=suggestion.focus;area=suggestion.area;effort=suggestion.effort;minutes=suggestion.minutes;respectRecovery=true;plan=null}){Text("Empfehlung übernehmen")}
+                } }
+            }
             Choices("Ort",listOf(TrainingLocation.INDOOR,TrainingLocation.OUTDOOR),location,{location=it;plan=null}){it.name}
             Choices("Fokus",Focus.entries,focus,{focus=it;plan=null}){it.label}
             Choices("Körperbereich",Area.entries,area,{area=it;plan=null}){it.label}
@@ -78,7 +96,7 @@ import java.util.Date
                 val tired=snapshot.mostLoaded.filter{it.readiness<60}
                 if(tired.isNotEmpty()) Text("Heute eher schonen: "+tired.joinToString{it.muscle.label})
             }
-            Button(enabled=!respectRecovery || vm.recovery!=null,onClick={plan=Generator.create(focus,area,minutes,location,effort,equipment,recovery=if(respectRecovery)vm.recovery else null);error=plan==null}){Text("Training generieren")}
+            Button(enabled=!respectRecovery || vm.recovery!=null,onClick={plan=Generator.create(focus,area,minutes,location,effort,equipment,recovery=if(respectRecovery)vm.recovery else null,history=vm.recentSets);error=plan==null}){Text("Training generieren")}
             if(error && plan==null) Text("Keine passende Übung gefunden. Bitte Fokus, Bereich oder Equipment ändern oder Regeneration wählen.")
             plan?.let { workout ->
                 Text("Vorschau · ${workout.minutes} Minuten",style=MaterialTheme.typography.titleLarge)
