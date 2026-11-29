@@ -15,7 +15,11 @@ import java.net.URL
 data class ReleaseUpdate(val tag:String,val apk:String)
 object Updates {
     fun newer(candidate:String,current:String):Boolean {
-        fun parts(s:String)=s.removePrefix("v").split(".").takeIf{it.size==3}?.map{it.toIntOrNull() ?: return null}
+        fun parts(s:String):List<Int>? {
+            val fields=s.removePrefix("v").split(".")
+            if(fields.size!=3)return null
+            return fields.map { it.toIntOrNull() ?: return null }
+        }
         val a=parts(candidate)?:return false
         val b=parts(current)?:return false
         for(i in 0..2)if(a[i]!=b[i])return a[i]>b[i]
@@ -26,7 +30,7 @@ object Updates {
         conn.connectTimeout=5000;conn.readTimeout=5000
         try{
             if(conn.responseCode==404)return@withContext null
-            check(conn.responseCode==200){"GitHub HTTP ${conn.responseCode}"}
+            kotlin.check(conn.responseCode==200){"GitHub HTTP ${conn.responseCode}"}
             val release=JSONObject(conn.inputStream.bufferedReader().use{it.readText()})
             val tag=release.getString("tag_name")
             if(!newer(tag,current))return@withContext null
