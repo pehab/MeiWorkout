@@ -15,7 +15,25 @@ android {
         versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    val signingFile = rootProject.file(".signing/keystore.p12")
+    val signingPassword = rootProject.file(".signing/password")
+    signingConfigs {
+        if (signingFile.exists() && signingPassword.exists()) {
+            create("githubRelease") {
+                storeFile = signingFile
+                storeType = "PKCS12"
+                storePassword = signingPassword.readText()
+                keyAlias = "meiworkout"
+                keyPassword = storePassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("githubRelease")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

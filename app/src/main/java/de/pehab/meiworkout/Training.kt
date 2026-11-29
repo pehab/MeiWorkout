@@ -6,11 +6,11 @@ import kotlin.random.Random
 enum class Focus(val label:String) { OCR("OCR-Mix"), STRENGTH("Kraft"), ENDURANCE("Kraftausdauer"), CARDIO("Cardio"), POWER("Explosivkraft"), GRIP("Griffkraft"), RECOVERY("Regeneration") }
 enum class Area(val label:String) { FULL("Ganzkörper"), UPPER("Oberkörper"), LOWER("Beine"), CORE("Core") }
 enum class Effort(val label:String) { EASY("Leicht"), MEDIUM("Mittel"), HARD("Hart") }
-data class Exercise(val key:String,val name:String,val area:Area,val focuses:Set<Focus>,val equipment:String?=null,val count:Int=1,val outdoor:Boolean=false,val reps:Int?=null,val weight:Double?=null,val cue:String="")
+data class Exercise(val key:String,val name:String,val area:Area,val focuses:Set<Focus>,val equipment:String?=null,val count:Int=1,val outdoor:Boolean=false,val reps:Int?=null,val weight:Double?=null,val cue:String="",val advanced:Boolean=false)
 data class WorkoutStep(val exercise:Exercise,val seconds:Int,val reps:Int?=null,val rest:Boolean=false)
 data class WorkoutPlan(val focus:Focus,val area:Area,val minutes:Int,val location:TrainingLocation,val effort:Effort,val steps:List<WorkoutStep>)
 object Catalog {
-    private fun e(key:String,name:String,area:Area,focus:Set<Focus>,equipment:String?=null,count:Int=1,outdoor:Boolean=false,reps:Int?=null,weight:Double?=null,cue:String="Kontrolliert ausführen; bei Schmerzen stoppen.")=Exercise(key,name,area,focus,equipment,count,outdoor,reps,weight,cue)
+    private fun e(key:String,name:String,area:Area,focus:Set<Focus>,equipment:String?=null,count:Int=1,outdoor:Boolean=false,reps:Int?=null,weight:Double?=null,cue:String="Kontrolliert ausführen; bei Schmerzen stoppen.",advanced:Boolean=false)=Exercise(key,name,area,focus,equipment,count,outdoor,reps,weight,cue,advanced)
     private val s=setOf(Focus.STRENGTH,Focus.ENDURANCE,Focus.OCR)
     private val c=setOf(Focus.CARDIO,Focus.ENDURANCE,Focus.OCR)
     private val g=setOf(Focus.GRIP,Focus.OCR,Focus.ENDURANCE)
@@ -81,15 +81,86 @@ object Catalog {
         e("mobshoulder","Schultermobilisation",Area.UPPER,r),
         e("mobhip","Hüftmobilisation",Area.LOWER,r),
         e("mobankle","Sprunggelenkmobilisation",Area.LOWER,r),
-        e("mobspine","Brustwirbelsäulenrotation",Area.CORE,r)
-    )
+        e("mobspine","Brustwirbelsäulenrotation",Area.CORE,r),
+        e("archer","Archer Push-up",Area.UPPER,s,count=1,outdoor=false,reps=6,weight=null,cue="Breiter Stütz; Gewicht zur gebeugten Seite verlagern."),
+        e("hindu","Hindu Push-up",Area.UPPER,s,count=1,outdoor=false,reps=8,weight=null,cue="Hüfte hoch, Brust bodennah nach vorne führen und zurück."),
+        e("slowpush","Tempo-Liegestütz",Area.UPPER,s,count=1,outdoor=false,reps=6,weight=null,cue="Drei Sekunden absenken, kontrolliert hochdrücken."),
+        e("kneepush","Knie-Liegestütz",Area.UPPER,s,count=1,outdoor=false,reps=10,weight=null,cue="Knie auflegen, Rumpf gerade halten."),
+        e("commando","Commando Plank",Area.CORE,s,count=1,outdoor=false,reps=8,weight=null,cue="Abwechselnd vom Unterarmstütz in den Handstütz wechseln."),
+        e("plankreach","Plank Reach",Area.CORE,s,count=1,outdoor=false,reps=8,weight=null,cue="Abwechselnd einen Arm nach vorn strecken, Becken stabil."),
+        e("heel","Heel Taps",Area.CORE,s,count=1,outdoor=false,reps=16,weight=null,cue="Rückenlage, Schulterblätter leicht anheben, seitlich zur Ferse greifen."),
+        e("bicycle","Bicycle Crunch",Area.CORE,s,count=1,outdoor=false,reps=12,weight=null,cue="Diagonal Schulter und Knie annähern, nicht am Kopf ziehen."),
+        e("vup","V-up",Area.CORE,s,count=1,outdoor=false,reps=8,weight=null,cue="Arme und Beine kontrolliert zur Körpermitte führen."),
+        e("bearhold","Bear Hold",Area.CORE,s,count=1,outdoor=false,reps=null,weight=null,cue="Vierfüßlerstand, Knie wenige Zentimeter anheben."),
+        e("cossack","Cossack Squat",Area.LOWER,s,count=1,outdoor=false,reps=8,weight=null,cue="Breiter Stand, eine Seite beugen, andere strecken."),
+        e("squatpulse","Squat Pulses",Area.LOWER,s,count=1,outdoor=false,reps=12,weight=null,cue="In moderater Kniebeugetiefe kurze kontrollierte Bewegungen."),
+        e("stepback","Reverse Lunge to Knee Drive",Area.LOWER,s,count=1,outdoor=false,reps=8,weight=null,cue="Rückwärtiger Ausfallschritt, beim Aufrichten Knie anheben."),
+        e("goodmorning","Bodyweight Good Morning",Area.LOWER,s,count=1,outdoor=false,reps=12,weight=null,cue="Hüfte nach hinten schieben, Rücken neutral."),
+        e("singlehinge","Einbeiniger Hip Hinge",Area.LOWER,s,count=1,outdoor=false,reps=8,weight=null,cue="Auf einem Bein Hüfte beugen, Becken gerade halten."),
+        e("walkout","Inchworm",Area.FULL,c,count=1,outdoor=false,reps=6,weight=null,cue="Hände vorwärts in den Stütz laufen lassen und zurück."),
+        e("jack","Jumping Jacks",Area.FULL,c,count=1,outdoor=false,reps=null,weight=null,cue="Weich landen, Arme und Beine gleichmäßig bewegen."),
+        e("stepjack","Step Jacks",Area.FULL,c+r,count=1,outdoor=false,reps=null,weight=null,cue="Seitlich aussteigen statt springen."),
+        e("sprintmarch","Power March",Area.LOWER,c,count=1,outdoor=false,reps=null,weight=null,cue="Knie zügig anheben, Arme aktiv mitführen."),
+        e("anklehops","Pogo Hops",Area.LOWER,p,count=1,outdoor=false,reps=6,weight=null,cue="Kleine federnde Sprünge mit weicher Landung."),
+        e("lungejump","Split Jumps",Area.LOWER,p,count=1,outdoor=false,reps=4,weight=null,cue="Kontrolliert abspringen und stabil landen."),
+        e("tuck","Tuck Jump",Area.LOWER,p,count=1,outdoor=false,reps=3,weight=null,cue="Einzelsprünge mit vollständiger Stabilisierung dazwischen."),
+        e("dbclean","Dumbbell Clean to Press",Area.FULL,s+c,"Kurzhantel 4 kg",count=2,outdoor=false,reps=6,weight=4.0,cue="Aus der Hüfte umsetzen, Hanteln kontrolliert über Kopf drücken."),
+        e("dbsquatcurl","Squat to Curl",Area.FULL,s+c,"Kurzhantel 4 kg",count=2,outdoor=false,reps=8,weight=4.0,cue="Kniebeuge, aufrichten und beide Hanteln curlen."),
+        e("dbreversepress","Reverse Lunge to Press",Area.FULL,s+c,"Kurzhantel 4 kg",count=2,outdoor=false,reps=6,weight=4.0,cue="Rückwärts ausfallen; im stabilen Stand drücken."),
+        e("dbfront","Frontheben",Area.UPPER,s,"Kurzhantel 4 kg",count=2,outdoor=false,reps=8,weight=4.0,cue="Arme kontrolliert bis Schulterhöhe heben."),
+        e("dblateral","Seitheben",Area.UPPER,s,"Kurzhantel 4 kg",count=2,outdoor=false,reps=8,weight=4.0,cue="Ellbogen leicht beugen, ohne Schwung heben."),
+        e("dbtriceps","Trizepsstrecken liegend",Area.UPPER,s,"Kurzhantel 4 kg",count=2,outdoor=false,reps=8,weight=4.0,cue="Oberarme stabil, Unterarme kontrolliert beugen."),
+        e("dbpress","Schulterdrücken",Area.UPPER,s,"Kurzhantel 4 kg",count=2,outdoor=false,reps=8,weight=4.0,cue="Rippen unten halten, Hanteln über Kopf drücken."),
+        e("dbgorilla","Gorilla Rows",Area.UPPER,s,"Kurzhantel 4 kg",count=2,outdoor=false,reps=10,weight=4.0,cue="Hüfte beugen, Hanteln abwechselnd zum Rumpf ziehen."),
+        e("dbwood","Dumbbell Wood Chop",Area.CORE,s,"Kurzhantel 4 kg",count=1,outdoor=false,reps=8,weight=4.0,cue="Eine Hantel diagonal führen, Hüfte kontrolliert mitdrehen."),
+        e("dbhalo","Dumbbell Halo",Area.CORE,s,"Kurzhantel 4 kg",count=1,outdoor=false,reps=8,weight=4.0,cue="Eine Hantel kontrolliert um den Kopf führen."),
+        e("dbdrag","Plank Dumbbell Drag",Area.CORE,s,"Kurzhantel 4 kg",count=1,outdoor=false,reps=8,weight=4.0,cue="Im Handstütz Hantel unter dem Körper zur Gegenseite ziehen."),
+        e("dbsuitmarch","Suitcase March",Area.CORE,s+g,"Kurzhantel 13 kg",count=1,outdoor=false,reps=null,weight=13.0,cue="Hantel seitlich halten, am Platz marschieren; Seite wechseln."),
+        e("dbdead","Suitcase Deadlift",Area.LOWER,s,"Kurzhantel 13 kg",count=1,outdoor=false,reps=8,weight=13.0,cue="Hantel seitlich anheben, Rumpf nicht verdrehen."),
+        e("dbsplit","Goblet Split Squat",Area.LOWER,s,"Kurzhantel 13 kg",count=1,outdoor=false,reps=6,weight=13.0,cue="Hantel vor Brust halten, beide Seiten gleich trainieren."),
+        e("dbfloorone","Einarmiger Floor Press",Area.UPPER,s,"Kurzhantel 4 kg",count=1,outdoor=false,reps=8,weight=4.0,cue="Rückenlage, einarmig drücken, Rumpf stabil."),
+        e("barcurl","Langhantelcurl",Area.UPPER,s,"Langhantel 10 kg",count=1,outdoor=false,reps=8,weight=10.0,cue="Ellbogen am Körper halten, ohne Schwung curlen."),
+        e("bargood","Langhantel Good Morning",Area.LOWER,s,"Langhantel 10 kg",count=1,outdoor=false,reps=6,weight=10.0,cue="Nur bei sicherer Ablage und beherrschter Technik, Hüfte beugen."),
+        e("barfront","Langhantel Front Squat",Area.LOWER,s,"Langhantel 10 kg",count=1,outdoor=false,reps=6,weight=10.0,cue="Nur bei sicherer Aufnahme der Hantel; Ellbogen anheben."),
+        e("barpress","Langhantel Strict Press",Area.UPPER,s,"Langhantel 10 kg",count=1,outdoor=false,reps=6,weight=10.0,cue="Aus stabiler Schulterposition ohne Beinschwung drücken."),
+        e("bandcurl","Band Bizepscurl",Area.UPPER,s,"Geschlossenes Resistance-Band",count=1,outdoor=false,reps=10,weight=null,cue="Auf dem Band stehen, Ellbogen am Körper halten."),
+        e("bandrow","Band Rudern sitzend",Area.UPPER,s,"Geschlossenes Resistance-Band",count=1,outdoor=false,reps=10,weight=null,cue="Band sicher um Füße führen; auf Abrutschen achten."),
+        e("banddead","Band Deadlift",Area.LOWER,s,"Geschlossenes Resistance-Band",count=1,outdoor=false,reps=10,weight=null,cue="Auf dem Band stehen, über Hüftstreckung aufrichten."),
+        e("bandabduct","Band Hüftabduktion",Area.LOWER,s,"Geschlossenes Resistance-Band",count=1,outdoor=false,reps=10,weight=null,cue="Loop oberhalb der Knie, kontrolliert seitlich öffnen."),
+        e("bandbridge","Glute Bridge mit Band",Area.LOWER,s,"Geschlossenes Resistance-Band",count=1,outdoor=false,reps=10,weight=null,cue="Loop über Knien, Hüfte heben und Knie stabil halten."),
+        e("bandexternal","Band Außenrotation",Area.UPPER,s+r,"Geschlossenes Resistance-Band",count=1,outdoor=false,reps=10,weight=null,cue="Ellbogen am Körper, Unterarme gegen Band öffnen."),
+        e("chin","Chin-up",Area.UPPER,s+g,"Klimmzugstange",count=1,outdoor=false,reps=4,weight=null,cue="Untergriff, ohne Schwung hochziehen."),
+        e("negpull","Negativ-Klimmzug",Area.UPPER,s+g,"Klimmzugstange",count=1,outdoor=false,reps=3,weight=null,cue="Sicher in obere Position gelangen, langsam absenken."),
+        e("activehang","Active Hang",Area.UPPER,g,"Klimmzugstange",count=1,outdoor=false,reps=null,weight=null,cue="Schulterblätter sanft nach unten ziehen; nicht verkrampfen."),
+        e("hangswitch","Hang mit Gewichtsverlagerung",Area.UPPER,g,"Klimmzugstange",count=1,outdoor=false,reps=null,weight=null,cue="Beide Hände behalten Kontakt; Last vorsichtig verlagern."),
+        e("dipnegative","Negative Dips",Area.UPPER,s,"Dip-Stange",count=1,outdoor=false,reps=4,weight=null,cue="Aus sicherem Stütz langsam in schmerzfreie Tiefe absenken."),
+        e("dipknees","Knieheben im Stütz",Area.CORE,s,"Dip-Stange",count=1,outdoor=false,reps=8,weight=null,cue="Schultern stabil, Knie ohne Schwung anheben."),
+        e("vestpush","Liegestütz mit Gewichtsweste",Area.UPPER,s,"Gewichtsweste 10 kg (fest)",count=1,outdoor=false,reps=5,weight=10.0,cue="Weste fest schließen; nur bei sicher beherrschten normalen Liegestützen."),
+        e("vestlunge","Reverse Lunge mit Gewichtsweste",Area.LOWER,s,"Gewichtsweste 10 kg (fest)",count=1,outdoor=false,reps=6,weight=10.0,cue="Stabiler Schritt, beide Seiten gleich trainieren."),
+        e("rowsteady","Rudern gleichmäßig",Area.FULL,c,"Rudergerät",count=1,outdoor=false,reps=null,weight=null,cue="Gleichmäßiger Rhythmus: Beine, Rumpf, Arme; umgekehrt zurück."),
+        e("rowtech","Rudertechnik locker",Area.FULL,c+r,"Rudergerät",count=1,outdoor=false,reps=null,weight=null,cue="Niedrige Schlagfrequenz, saubere Reihenfolge."),
+        e("treadwalk","Laufband – zügiges Gehen",Area.LOWER,c+r,"Laufband",count=1,outdoor=false,reps=null,weight=null,cue="Tempo kontrolliert wählen, Sicherheitsclip nutzen."),
+        e("ropecadence","Springseil – Grundschritt",Area.FULL,c,"Springseil",count=1,outdoor=true,reps=null,weight=null,cue="Kleine Sprünge aus Handgelenken, weich landen."),
+        e("ropealternate","Springseil – Wechselschritt",Area.FULL,c,"Springseil",count=1,outdoor=true,reps=null,weight=null,cue="Abwechselnd links und rechts landen."),
+        e("crawlside","Seitlicher Bear Crawl",Area.FULL,c,count=1,outdoor=true,reps=null,weight=null,cue="Knie bodennah, seitlich in kleinen Schritten bewegen."),
+        e("walkoutdoor","Zügiges Gehen draußen",Area.LOWER,c+r,count=1,outdoor=true,reps=null,weight=null,cue="Gleichmäßiges Tempo auf sicherem Untergrund."),
+        e("thoracic","Open Book",Area.CORE,r,count=1,outdoor=false,reps=null,weight=null,cue="Seitenlage, oberen Arm und Brustwirbelsäule aufdrehen."),
+        e("catcow","Cat-Cow",Area.CORE,r,count=1,outdoor=false,reps=null,weight=null,cue="Im Vierfüßlerstand Rücken sanft runden und strecken."),
+        e("wrist","Handgelenkmobilisation",Area.UPPER,r,count=1,outdoor=false,reps=null,weight=null,cue="Kleine schmerzfreie Kreise und sanfte Beugung."),
+        e("hip90","90/90 Hüftwechsel",Area.LOWER,r,count=1,outdoor=false,reps=null,weight=null,cue="Sitzend beide Knie kontrolliert zur Gegenseite führen."),
+        e("calfmob","Wadenmobilisation",Area.LOWER,r,count=1,outdoor=false,reps=null,weight=null,cue="Ferse am Boden, Knie langsam nach vorn bewegen."),
+        e("heaven","Himmelsleiter – Technikversuch",Area.UPPER,g+p,"Himmelsleiter",outdoor=true,cue="Nur bei beherrschtem Hindernis, geeigneter Fallsicherung und voller Erholung; einzelne kontrollierte Versuche.",advanced=true),
+        e("flying","Flying Monkeybar – Technikversuch",Area.UPPER,g+p,"Flying Monkeybar",outdoor=true,cue="Nur bei beherrschtem Hindernis und geeigneter Fallsicherung; kein Versuch unter Ermüdung.",advanced=true)
+    ) + (150..300 step 50).map { lbs ->
+        e("gripper_$lbs","Griffkrafttrainer $lbs lbs",Area.UPPER,g,"Griffkrafttrainer $lbs lbs",reps=3,cue="Nur einen bereits sicher beherrschten Widerstand verwenden; beide Hände getrennt trainieren.",advanced=true)
+    }
 }
 object Generator {
-    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default):WorkoutPlan? {
+    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false):WorkoutPlan? {
         require(minutes in 15..90 && location!=TrainingLocation.BOTH)
         val available=equipment.filter { it.location==location || it.location==TrainingLocation.BOTH }
         val pool=Catalog.exercises.filter { ex ->
-            focus in ex.focuses && (area==Area.FULL || ex.area==area) &&
+            (!ex.advanced || allowAdvanced) && focus in ex.focuses && (area==Area.FULL || ex.area==area) &&
             (!ex.outdoor || location==TrainingLocation.OUTDOOR) &&
             (ex.equipment==null || available.filter { it.name==ex.equipment }.sumOf { it.quantity }>=ex.count)
         }
@@ -98,9 +169,15 @@ object Generator {
         val cool=if(minutes<=15) 120 else 180
         val steps=mutableListOf(WorkoutStep(Exercise("warm","Aufwärmen: lockere Bewegung und Mobilisation",Area.FULL,setOf(focus)),warm))
         var remaining=minutes*60-warm-cool
-        val work=when(focus){Focus.POWER->20;Focus.STRENGTH->40;else->45}
-        val pause=when(focus){Focus.POWER->100;Focus.STRENGTH->80;else->when(effort){Effort.EASY->45;Effort.MEDIUM->30;Effort.HARD->20}}
-        val chosen=pool.shuffled(random).take(8)
+        val work=when(focus){Focus.POWER->20;Focus.STRENGTH->40;Focus.CARDIO->120;else->45}
+        val pause=when(focus){Focus.POWER->100;Focus.STRENGTH->110;Focus.CARDIO->30;else->when(effort){Effort.EASY->45;Effort.MEDIUM->30;Effort.HARD->20}}
+        val safePool=pool.filterNot { it.advanced || it.key in setOf("vestpush","vestsquat","vestlunge","tuck","lungejump","bargood","barfront","negpull","dipnegative") }
+        val candidates=if(allowAdvanced) pool else safePool
+        if(candidates.isEmpty()) return null
+        val chosen=if(area==Area.FULL) {
+            val groups=candidates.shuffled(random).groupBy { it.area }.values.map { it.toMutableList() }.toMutableList()
+            buildList { while(size<8 && groups.any { it.isNotEmpty() }) groups.forEach { if(size<8 && it.isNotEmpty()) add(it.removeAt(0)) } }
+        } else candidates.shuffled(random).take(8)
         var i=0
         while(remaining>=work+pause){
             val ex=chosen[i++%chosen.size]
