@@ -1,11 +1,12 @@
 # MeiWorkout
 
-Offline-first Android training planner focused on obstacle course racing (OCR).
+Offline-first OCR training app for Android, written in Kotlin and Jetpack Compose.
 
-Initial development in `feature/initial-android-app`.
+## Initial milestone
+Equipment catalog with indoor/outdoor filtering and local Room persistence. The starting catalog contains the user's OCR obstacles, grip trainers, weights and cardio machines.
 
-## Planned stack
-Kotlin, Jetpack Compose, Room and Gradle; tests and automated CI.
+## Build
+Use Android Studio or run `gradle :app:assembleDebug :app:testDebugUnitTest` with JDK 17 and Android SDK 35. The GitHub Actions workflow generates a debug APK artifact.
 
-## Scope
-Equipment and training location management, adaptive workouts, workout history, periodic assessments, OCR obstacles and an exploratory Garmin FIT export.
+## Roadmap
+Adaptive training generator, offline animations, workout history and diagnostics, flexible weekly planning, Garmin FIT export feasibility investigation.
