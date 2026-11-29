@@ -5,6 +5,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -14,11 +17,27 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Native offline demonstration for exercises with individually defined poses. */
-@Composable fun ExerciseMotion(key:String){
-    if(key !in setOf("curlpress","squat","goblet","pushup","slowpush","kneepush","bridge","plank","deadbug","calf","curl","pike")) return
-    val transition=rememberInfiniteTransition(label="movement")
-    val phase by transition.animateFloat(0f,1f,infiniteRepeatable(tween(4200,easing=LinearEasing),RepeatMode.Restart),label="phase")
+object MotionLibrary {
+    private val direct=setOf("curlpress","squat","goblet","pushup","slowpush","kneepush","bridge","plank","deadbug","calf","curl","pike","pullup","chin","hang","dip","split","reverse_lunge","row","barrow","rdl","dbrdl","thruster","dbpress","rower","suitcase","dbfarmer","bandpull","mountain")
+    // Only aliases with comparable movement mechanics; no generic fallback.
+    private val aliases=mapOf("negpull" to "pullup","dipnegative" to "dip","activehang" to "hang","dbsplit" to "split","dblunge" to "reverse_lunge","dbcalf" to "calf","rowsteady" to "rower","rowtech" to "rower","dbsuitmarch" to "suitcase")
+    fun resolve(key:String):String? {
+        val base=key.substringBefore("_tech_")
+        // Technique variants can differ in timing/limb sequence; only render explicitly supported versions.
+        if(key!=base) return null
+        return if(base in direct) base else aliases[base]
+    }
+}
+
+/** Schematic offline demonstrations, not motion-captured instruction. */
+@Composable fun ExerciseMotion(exerciseKey:String,controls:Boolean=false){
+    val key=MotionLibrary.resolve(exerciseKey) ?: return
+    var phase by remember(exerciseKey){mutableFloatStateOf(0f)}
+    var playing by remember(exerciseKey){mutableStateOf(true)}
+    var slow by remember(exerciseKey){mutableStateOf(false)}
+    LaunchedEffect(exerciseKey,playing,slow){
+        if(playing) while(true){delay(40);phase=(phase+if(slow) .005f else .01f)%1f}
+    }
     val ink=MaterialTheme.colorScheme.onSurface
     val accent=MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(160.dp)){
@@ -97,6 +116,100 @@ import kotlin.math.sin
                 limb(hip,feet);limb(hip,shoulder);head(shoulder+Offset(10f*unit,9f*unit))
                 val elbow=point(156f-15f*cycle,114f);limb(shoulder,elbow);limb(elbow,point(170f,140f))
             }
+            "pullup","chin","hang"->{
+                val lift=if(key=="hang")0f else 23f*cycle
+                drawLine(accent,point(65f,13f),point(175f,13f),4f*unit)
+                val shoulder=point(120f,57f-lift);val hip=point(120f,99f-lift)
+                head(point(120f,42f-lift));limb(shoulder,hip)
+                for(sign in listOf(-1f,1f)){
+                    val s=point(120f+sign*13f,57f-lift)
+                    val h=point(120f+sign*(if(key=="chin")17f else 26f),13f)
+                    val e=point(120f+sign*(25f+cycle*15f),35f+lift*.3f)
+                    limb(s,e);limb(e,h)
+                    val k=point(120f+sign*9f,119f-lift)
+                    limb(hip,k);limb(k,point(120f+sign*10f,139f-lift))
+                }
+            }
+            "dip"->{
+                val y=20f*cycle
+                val s=point(120f,43f+y);val hip=point(120f,85f+y)
+                head(point(120f,28f+y));limb(s,hip)
+                for(sign in listOf(-1f,1f)){
+                    val hand=point(120f+sign*24f,90f)
+                    drawLine(accent,hand,point(120f+sign*24f,140f),3f*unit)
+                    val shoulder=point(120f+sign*12f,43f+y)
+                    val elbow=point(120f+sign*(22f+12f*cycle),66f+y)
+                    limb(shoulder,elbow);limb(elbow,hand)
+                    val knee=point(120f+sign*9f,109f+y)
+                    limb(hip,knee);limb(knee,point(120f+sign*12f,127f+y*.4f))
+                }
+            }
+            "split","reverse_lunge"->{
+                val hip=point(120f,76f+22f*cycle);val shoulder=point(120f,36f+22f*cycle)
+                val rearX=if(key=="reverse_lunge")116f-38f*cycle else 78f
+                head(shoulder+Offset(0f,-13f*unit));limb(shoulder,hip)
+                val k1=point(137f+7f*cycle,109f+6f*cycle)
+                val k2=point(99f,108f+20f*cycle)
+                limb(hip,k1);limb(k1,point(145f,140f));limb(hip,k2);limb(k2,point(rearX,140f))
+                limb(shoulder,point(124f,65f+22f*cycle))
+            }
+            "row","barrow","rdl","dbrdl"->{
+                val hinge=if(key=="rdl" || key=="dbrdl")cycle else 1f
+                val hip=point(105f-14f*hinge,79f+4f*hinge)
+                val shoulder=point(105f+40f*hinge,39f+38f*hinge)
+                limb(hip,shoulder);head(shoulder+Offset(8f*hinge*unit,-12f*unit))
+                val knee=point(112f,112f);limb(hip,knee);limb(knee,point(110f,140f))
+                val pull=if(key=="row" || key=="barrow")cycle else 0f
+                val elbow=shoulder+Offset(-24f*pull*unit,(21f-12f*pull)*unit)
+                val hand=elbow+Offset(4f*unit,21f*unit)
+                limb(shoulder,elbow);limb(elbow,hand);weight(hand)
+            }
+            "thruster","dbpress"->{
+                val squat=if(key=="thruster")(1f-cycle*2f).coerceAtLeast(0f) else 0f
+                val press=if(key=="thruster")((cycle-.5f)*2f).coerceAtLeast(0f) else cycle
+                val hip=point(120f,85f+25f*squat);val shoulder=point(120f,42f+25f*squat)
+                head(shoulder+Offset(0f,-13f*unit));limb(hip,shoulder)
+                for(sign in listOf(-1f,1f)){
+                    val k=point(120f+sign*(15f+7f*squat),114f+5f*squat)
+                    limb(hip,k);limb(k,point(120f+sign*18f,140f))
+                    val s=point(120f+sign*12f,42f+25f*squat)
+                    val e=s+Offset(sign*(20f-12f*press)*unit,(15f-38f*press)*unit)
+                    val h=e+Offset(0f,-21f*unit);limb(s,e);limb(e,h);weight(h)
+                }
+            }
+            "rower"->{
+                drawLine(accent,point(38f,130f),point(200f,130f),4f*unit)
+                drawLine(accent,point(182f,130f),point(197f,98f),5f*unit)
+                val hip=point(142f-55f*cycle,113f)
+                val shoulder=point(hip.x/unit-origin.x/unit+17f-26f*cycle,70f)
+                head(shoulder+Offset(2f*unit,-13f*unit));limb(shoulder,hip)
+                val k=point(169f-30f*cycle,86f+28f*cycle)
+                limb(hip,k);limb(k,point(186f,124f))
+                val elbow=shoulder+Offset((21f-38f*cycle)*unit,14f*unit)
+                val hand=elbow+Offset(21f*unit,7f*unit)
+                limb(shoulder,elbow);limb(elbow,hand)
+                drawLine(accent,hand,point(197f,98f),unit)
+            }
+            "suitcase","dbfarmer","bandpull"->{
+                val hip=point(120f,87f);val shoulder=point(120f,43f)
+                head(point(120f,28f));limb(shoulder,hip)
+                for(sign in listOf(-1f,1f)){
+                    val k=point(120f+sign*12f,115f);limb(hip,k);limb(k,point(120f+sign*16f,140f))
+                    val s=point(120f+sign*12f,43f)
+                    val e=if(key=="bandpull")point(120f+sign*(18f+19f*cycle),54f) else point(120f+sign*20f,67f)
+                    val h=if(key=="bandpull")point(120f+sign*(23f+38f*cycle),54f) else point(120f+sign*20f,90f)
+                    limb(s,e);limb(e,h)
+                    if(key=="dbfarmer" || (key=="suitcase" && sign==1f))weight(h)
+                }
+                if(key=="bandpull")drawLine(accent,point(97f-38f*cycle,54f),point(143f+38f*cycle,54f),2f*unit)
+            }
+            "mountain"->{
+                val shoulder=point(155f,75f);val hip=point(95f,96f)
+                head(point(169f,70f));limb(shoulder,hip);limb(shoulder,point(165f,140f))
+                limb(hip,point(66f,116f));limb(point(66f,116f),point(42f,140f))
+                val k=point(67f+66f*cycle,115f-9f*cycle)
+                limb(hip,k);limb(k,point(45f+60f*cycle,140f))
+            }
             else->{
                 val shoulder=point(155f,65f+35f*cycle);val hip=point(95f,92f+23f*cycle)
                 val feet=point(42f,139f);val hand=point(165f,140f)
@@ -109,4 +222,11 @@ import kotlin.math.sin
         }
     }
     Text("Schematische Bewegungsansicht",style=MaterialTheme.typography.labelSmall)
+    if(controls){
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            FilterChip(selected=!playing,onClick={playing=!playing},label={Text(if(playing)"Anhalten" else "Abspielen")})
+            FilterChip(selected=slow,onClick={slow=!slow},label={Text("Zeitlupe")})
+        }
+        Slider(value=phase,onValueChange={playing=false;phase=it.coerceIn(0f,.999f)})
+    }
 }

@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun MeiWorkoutScreen(vm: EquipmentViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs=listOf("Start","Equipment","Training","Statistik")
+    val tabs=listOf("Start","Equipment","Training","Statistik","Übungen")
     var workoutActive by remember { mutableStateOf(false) }
     Scaffold(topBar={TopAppBar(title={Text("MeiWorkout")})},
         bottomBar={NavigationBar {
@@ -81,10 +81,12 @@ class MainActivity : ComponentActivity() {
                     Button(onClick={selectedTab=2}) { Text("Training planen") }
                     UpdatePanel()
                     Button(onClick={selectedTab=1}) { Text("Equipment ansehen") }
+                    OutlinedButton(onClick={selectedTab=4}) { Text("Übungsbibliothek") }
                 }
                 1 -> EquipmentScreen(vm)
                 2 -> WorkoutScreen(vm) { workoutActive = it }
-                else -> HistoryScreen(vm)
+                3 -> HistoryScreen(vm)
+                else -> ExerciseLibraryScreen(vm)
             }
         }
     }
