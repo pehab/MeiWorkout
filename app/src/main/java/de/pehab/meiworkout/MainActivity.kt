@@ -27,16 +27,30 @@ import kotlinx.coroutines.launch
 
 class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
     val equipment = db.equipment().observeAll().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
-    init {
-        viewModelScope.launch {
-            if (db.equipment().count() == 0) db.equipment().insertAll(StarterEquipment.create())
-        }
-    }
     val sessions = db.sessions().observeSessions().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
     fun save(session: TrainingSession, results: List<ExerciseResult>, done: (Boolean)->Unit) {
         viewModelScope.launch {
-            try { db.sessions().saveCompleted(session, results); done(true) }
+            try { db.sessions().saveCompleted(session, results); refreshRecovery(); done(true) }
             catch (e: Exception) { done(false) }
+        }
+    }
+    val benchmarks=db.performance().observeAll().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
+    fun saveBenchmark(test:Benchmark,value:Double,done:(Boolean)->Unit){
+        if(!test.valid(value)){done(false);return}
+        viewModelScope.launch {
+            try { db.performance().insert(PerformanceResult(testKey=test.name,measuredAt=System.currentTimeMillis(),value=value));done(true) }
+            catch(e:Exception){done(false)}
+        }
+    }
+    var recentSets by mutableStateOf<List<CompletedSet>>(emptyList())
+        private set
+    var recovery by mutableStateOf<RecoverySnapshot?>(null)
+        private set
+    fun refreshRecovery(){
+        viewModelScope.launch {
+            val now=System.currentTimeMillis()
+            recentSets=db.sessions().completedSetsSince(now-28L*86400000)
+            recovery=RecoveryEngine.evaluate(recentSets,now)
         }
     }
     fun add(name: String, location: TrainingLocation) {

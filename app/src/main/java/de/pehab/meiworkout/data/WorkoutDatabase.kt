@@ -2,6 +2,8 @@ package de.pehab.meiworkout.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 class EquipmentConverters {
@@ -51,7 +53,15 @@ data class ExerciseResult(
     val exertion: Int?
 )
 
+data class CompletedSet(
+    val exerciseKey:String, val repetitions:Int?, val durationSeconds:Int?,
+    val weightKg:Double?, val exertion:Int?, val finishedAtEpochMs:Long, val focus:String
+)
+
 @Dao interface SessionDao {
+    @Query("SELECT r.exerciseKey, r.repetitions, r.durationSeconds, r.weightKg, r.exertion, s.finishedAtEpochMs, s.focus FROM exercise_results r JOIN sessions s ON s.id=r.sessionId WHERE s.finishedAtEpochMs IS NOT NULL AND s.finishedAtEpochMs >= :since")
+    suspend fun completedSetsSince(since:Long):List<CompletedSet>
+
     @Insert suspend fun insert(session: TrainingSession): Long
     @Insert suspend fun insertResult(result: ExerciseResult)
     @Transaction suspend fun saveCompleted(session: TrainingSession, results: List<ExerciseResult>) {
@@ -62,15 +72,49 @@ data class ExerciseResult(
     fun observeSessions(): Flow<List<TrainingSession>>
 }
 
-@Database(entities=[Equipment::class,TrainingSession::class,ExerciseResult::class],version=1,exportSchema=false)
+@Entity(tableName="performance_tests")
+data class PerformanceResult(@PrimaryKey(autoGenerate=true) val id:Long=0,val testKey:String,val measuredAt:Long,val value:Double)
+
+@Dao interface PerformanceDao {
+    @Query("SELECT * FROM performance_tests ORDER BY measuredAt DESC, id DESC")
+    fun observeAll():Flow<List<PerformanceResult>>
+    @Insert suspend fun insert(result:PerformanceResult)
+}
+
+@Database(entities=[Equipment::class,TrainingSession::class,ExerciseResult::class,PerformanceResult::class],version=3,exportSchema=false)
 @TypeConverters(EquipmentConverters::class)
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun equipment(): EquipmentDao
     abstract fun sessions(): SessionDao
+    abstract fun performance(): PerformanceDao
     companion object {
+        private fun insertEquipment(db:SupportSQLiteDatabase,item:Equipment){
+            db.execSQL("INSERT INTO equipment (name,type,location,quantity,weightKg,resistanceLbs) VALUES (?,?,?,?,?,?)",
+                arrayOf<Any?>(item.name,item.type.name,item.location.name,item.quantity,item.weightKg,item.resistanceLbs))
+        }
+        val MIGRATION_1_2 = object:Migration(1,2){
+            override fun migrate(db:SupportSQLiteDatabase){
+                // Preserve a manually added kettlebell, including its chosen location.
+                db.query("SELECT 1 FROM equipment WHERE LOWER(REPLACE(name,' ','')) IN ('kettlebell20kg','20kgkettlebell') LIMIT 1").use { cursor ->
+                    if(!cursor.moveToFirst()) insertEquipment(db,StarterEquipment.kettlebell())
+                }
+            }
+        }
+        val MIGRATION_2_3=object:Migration(2,3){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS performance_tests (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, testKey TEXT NOT NULL, measuredAt INTEGER NOT NULL, value REAL NOT NULL)")
+            }
+        }
         @Volatile private var instance: WorkoutDatabase? = null
         fun get(context: Context): WorkoutDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext,WorkoutDatabase::class.java,"meiworkout.db")
+                .addMigrations(MIGRATION_1_2,MIGRATION_2_3)
+                .addCallback(object:RoomDatabase.Callback(){
+                    override fun onCreate(db:SupportSQLiteDatabase){
+                        super.onCreate(db)
+                        StarterEquipment.create().forEach{insertEquipment(db,it)}
+                    }
+                })
                 .build().also { instance = it }
         }
     }

@@ -253,6 +253,28 @@ object Catalog {
         e("hamstring","Dynamische Beinrückseitenmobilisation",Area.LOWER,r,count=1,outdoor=false,reps=null,weight=null,cue="Ferse vorn aufsetzen, Hüfte leicht nach hinten bewegen.",advanced=false),
         e("childpose","Child Pose",Area.CORE,r,count=1,outdoor=false,reps=null,weight=null,cue="Aus Kniestand Hüfte Richtung Fersen, ruhig atmen.",advanced=false),
         e("threadneedle","Thread the Needle",Area.CORE,r,count=1,outdoor=false,reps=null,weight=null,cue="Im Vierfüßlerstand Arm unter dem Körper hindurchführen.",advanced=false)
+,
+        e("kbdead","Kettlebell Deadlift",Area.LOWER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=8,weight=20.0,cue="Kettlebell zwischen den Füßen, Hüfte nach hinten, Rücken neutral, über Beine und Hüfte aufrichten.",advanced=false),
+        e("kbsumo","Kettlebell Sumo Deadlift",Area.LOWER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=8,weight=20.0,cue="Breiter Stand, Kettlebell beidhändig zwischen den Beinen heben, Knie folgen Fußrichtung.",advanced=false),
+        e("kbgoblet","Kettlebell Goblet Squat",Area.LOWER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=6,weight=20.0,cue="Kettlebell sicher an den Hörnern vor Brust halten, kontrolliert beugen und aufrichten.",advanced=true),
+        e("kbrow","Einarmiges Kettlebell-Rudern",Area.UPPER,s+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=6,weight=20.0,cue="Stabiler Stand, freie Hand am Oberschenkel abstützen, Gewicht zum Rumpf ziehen; Seite wechseln.",advanced=true),
+        e("kbswing","Kettlebell Swing beidhändig",Area.FULL,p+c,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=8,weight=20.0,cue="Nur mit beherrschter Hüftstrecktechnik und ausreichender freier Fläche; nicht mit den Armen heben.",advanced=true),
+        e("kbswingone","Kettlebell Swing einarmig",Area.FULL,p+c+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=5,weight=20.0,cue="Nur bei sicher beherrschtem beidhändigem Swing und geeignetem Gewicht; Seiten getrennt trainieren.",advanced=true),
+        e("kbclean","Kettlebell Clean",Area.FULL,s+p,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=4,weight=20.0,cue="Nur mit erlernter Technik; Kettlebell kontrolliert in Rackposition führen, nicht auf Unterarm schlagen lassen.",advanced=true),
+        e("kbcleanpress","Kettlebell Clean to Press",Area.FULL,s+p,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=4,weight=20.0,cue="Nur bei sicher beherrschtem Clean und Überkopfdrücken mit dieser Last; jede Seite einzeln.",advanced=true),
+        e("kbsnatch","Kettlebell Snatch",Area.FULL,p+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=4,weight=20.0,cue="Nur bei erlernter Snatch-Technik und sicherem Überkopfhalt mit dieser Last.",advanced=true),
+        e("kbtgu","Turkish Get-up",Area.FULL,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=1,weight=20.0,cue="Bewegungsfolge zuerst ohne Gewicht lernen; 20 kg nur bei sicher beherrschter Technik und geeignetem Kraftniveau.",advanced=true),
+        e("kbcarry","Kettlebell Suitcase Carry",Area.CORE,s+g,StarterEquipment.KETTLEBELL_NAME,outdoor=true,reps=null,weight=20.0,cue="Kettlebell seitlich tragen, aufrecht bleiben, freie Strecke und kontrollierten Seitenwechsel sicherstellen.",advanced=true),
+        e("kbhold","Kettlebell Suitcase Hold",Area.CORE,s+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=null,weight=20.0,cue="Einseitig neben dem Körper halten, nicht zur Seite neigen, nach kurzer Zeit Seite wechseln.",advanced=true),
+        e("kbrack","Kettlebell Front Rack Hold",Area.CORE,s+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=null,weight=20.0,cue="Nur bei sicherer Aufnahme der Kettlebell; Unterarm und Rumpf stabil, Seiten wechseln.",advanced=true),
+        e("kbhalo","Kettlebell Halo",Area.UPPER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=5,weight=20.0,cue="20 kg nur bei sicherer Technik und verträglicher Last; Gewicht kontrolliert nahe am Kopf führen.",advanced=true),
+        e("kbpress","Einarmiges Kettlebell-Schulterdrücken",Area.UPPER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=4,weight=20.0,cue="Nur bei sicher beherrschter Rackposition und Überkopfbewegung mit dieser Last.",advanced=true),
+        e("kbrdl","Kettlebell Romanian Deadlift",Area.LOWER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=8,weight=20.0,cue="Kettlebell beidhändig körpernah halten, Hüfte nach hinten schieben und kontrolliert strecken.",advanced=false),
+        e("kbgobhold","Kettlebell Goblet Hold",Area.CORE,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=null,weight=20.0,cue="Kettlebell sicher vor der Brust halten und ruhig atmen; nur bei verträglicher Last.",advanced=true),
+        e("kbsplit","Kettlebell Goblet Split Squat",Area.LOWER,s,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=5,weight=20.0,cue="Kettlebell vor der Brust halten; stabiler versetzter Stand, Seiten getrennt trainieren.",advanced=true),
+        e("kbmarch","Kettlebell Suitcase March",Area.CORE,s+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=null,weight=20.0,cue="Einseitig halten, langsam am Platz marschieren, Becken stabil; Seiten wechseln.",advanced=true),
+        e("kboffsetdead","Kettlebell Suitcase Deadlift",Area.LOWER,s+g,StarterEquipment.KETTLEBELL_NAME,outdoor=false,reps=6,weight=20.0,cue="Kettlebell neben dem Körper anheben, Rumpf gegen seitliches Kippen stabilisieren.",advanced=true),
+        e("kbfarmer","Kettlebell Farmer Carry – einseitig",Area.UPPER,g,StarterEquipment.KETTLEBELL_NAME,outdoor=true,reps=null,weight=20.0,cue="Mit einer Kettlebell auf freier Strecke gehen, aufrecht bleiben, Seite wechseln.",advanced=true)
     ) + (150..300 step 50).map { lbs ->
         e("gripper_$lbs","Griffkrafttrainer $lbs lbs",Area.UPPER,g,"Griffkrafttrainer $lbs lbs",reps=3,cue="Nur einen bereits sicher beherrschten Widerstand verwenden; beide Hände getrennt trainieren.",advanced=true)
     }
@@ -359,7 +381,7 @@ object Generator {
         })
     }
 
-    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false):WorkoutPlan? {
+    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false,recovery:RecoverySnapshot?=null,history:List<CompletedSet> = emptyList()):WorkoutPlan? {
         require(minutes in 15..90 && location!=TrainingLocation.BOTH)
         val available=equipment.filter { it.location==location || it.location==TrainingLocation.BOTH }
         val pool=Catalog.exercises.filter { ex ->
@@ -375,9 +397,10 @@ object Generator {
         val work=when(focus){Focus.POWER->20;Focus.STRENGTH->40;Focus.CARDIO->120;else->45}
         val pause=when(focus){Focus.POWER->100;Focus.STRENGTH->110;Focus.CARDIO->30;else->when(effort){Effort.EASY->45;Effort.MEDIUM->30;Effort.HARD->20}}
         val safePool=pool.filterNot { it.advanced || it.key in setOf("vestpush","vestsquat","vestlunge","tuck","lungejump","bargood","barfront","negpull","dipnegative") }
-        val candidates=if(allowAdvanced) pool else safePool
+        val eligible=if(allowAdvanced) pool else safePool
+        val candidates=if(recovery!=null && focus!=Focus.RECOVERY) eligible.filter{recovery.score(it)>=60} else eligible
         if(candidates.isEmpty()) return null
-        val distinctFamilies=candidates.shuffled(random).distinctBy { it.key.substringBefore("_tech_") }
+        val distinctFamilies=candidates.shuffled(random).sortedByDescending{if(focus==Focus.RECOVERY) 0 else (recovery?.score(it) ?: 100)/10}.distinctBy { it.key.substringBefore("_tech_") }
         val chosen=if(area==Area.FULL) {
             val groups=distinctFamilies.groupBy { it.area }.values.map { it.toMutableList() }.toMutableList()
             buildList { while(size<8 && groups.any { it.isNotEmpty() }) groups.forEach { if(size<8 && it.isNotEmpty()) add(it.removeAt(0)) } }
@@ -385,7 +408,7 @@ object Generator {
         var i=0
         while(remaining>=work+pause){
             val ex=chosen[i++%chosen.size]
-            val reps=ex.reps?.let { when(effort){Effort.EASY->maxOf(1,it*2/3);Effort.MEDIUM->it;Effort.HARD->it} }
+            val reps=Progression.repetitions(ex,effort,history)
             steps.add(WorkoutStep(ex,work,reps))
             steps.add(WorkoutStep(Exercise("rest","Pause",Area.FULL,emptySet()),pause,rest=true))
             remaining-=work+pause
