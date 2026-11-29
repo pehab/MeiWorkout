@@ -337,13 +337,16 @@ import java.time.ZoneId
 @Composable fun HistoryScreen(vm:EquipmentViewModel){
     val sessions by vm.sessions.collectAsState()
     var showBenchmarks by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
     LaunchedEffect(Unit){vm.refreshRecovery()}
     if(showBenchmarks){BenchmarkScreen(vm){showBenchmarks=false};return}
+    if(showStats){StatisticsScreen(vm){showStats=false};return}
     LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         item {
             Text("Trainingshistorie",style=MaterialTheme.typography.headlineMedium)
             Text("${sessions.size} Einheiten · ${sessions.sumOf{it.durationMinutes}} Minuten")
             Button(onClick={showBenchmarks=true}){Text("Leistungstests und Entwicklung")}
+            OutlinedButton(onClick={showStats=true}){Text("Kalender und persönliche Bestleistungen")}
             val today=LocalDate.now();val zone=ZoneId.systemDefault()
             Text("Letzte 4 Kalenderwochen",style=MaterialTheme.typography.titleMedium)
             (3 downTo 0).forEach{offset->

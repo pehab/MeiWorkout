@@ -68,6 +68,8 @@ data class CompletedSet(
     @Query("SELECT r.exerciseKey, r.repetitions, r.durationSeconds, r.weightKg, r.exertion, s.finishedAtEpochMs, s.focus FROM exercise_results r JOIN sessions s ON s.id=r.sessionId WHERE s.finishedAtEpochMs IS NOT NULL AND s.finishedAtEpochMs >= :since")
     suspend fun completedSetsSince(since:Long):List<CompletedSet>
 
+    @Query("SELECT r.exerciseKey, r.repetitions, r.durationSeconds, r.weightKg, r.exertion, s.finishedAtEpochMs, s.focus FROM exercise_results r JOIN sessions s ON s.id=r.sessionId WHERE s.finishedAtEpochMs IS NOT NULL ORDER BY s.finishedAtEpochMs DESC")
+    fun observeCompletedSets():Flow<List<CompletedSet>>
     @Insert suspend fun insert(session: TrainingSession): Long
     @Insert suspend fun insertResult(result: ExerciseResult)
     @Query("SELECT id FROM sessions WHERE createdAtEpochMs=:started LIMIT 1")

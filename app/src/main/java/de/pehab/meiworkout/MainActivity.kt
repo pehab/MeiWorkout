@@ -37,6 +37,7 @@ class EquipmentViewModel(private val db: WorkoutDatabase,val appContext:android.
             catch (e: Exception) { done(false) }
         }
     }
+    val allSets=db.sessions().observeCompletedSets().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
     val benchmarks=db.performance().observeAll().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
     fun saveBenchmark(test:Benchmark,value:Double,done:(Boolean)->Unit){
         if(!test.valid(value)){done(false);return}
