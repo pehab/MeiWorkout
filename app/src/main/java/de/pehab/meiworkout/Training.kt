@@ -16,7 +16,7 @@ object Catalog {
     private val g=setOf(Focus.GRIP,Focus.OCR,Focus.ENDURANCE)
     private val p=setOf(Focus.POWER,Focus.OCR)
     private val r=setOf(Focus.RECOVERY)
-    val exercises=listOf(
+    private val baseExercises=listOf(
         e("pushup","Liegestütz",Area.UPPER,s,reps=10,cue="Körper gerade, Ellbogen kontrolliert beugen."),
         e("diamond","Enge Liegestütze",Area.UPPER,s,reps=6),
         e("pike","Pike Push-up",Area.UPPER,s,reps=6),
@@ -154,6 +154,84 @@ object Catalog {
     ) + (150..300 step 50).map { lbs ->
         e("gripper_$lbs","Griffkrafttrainer $lbs lbs",Area.UPPER,g,"Griffkrafttrainer $lbs lbs",reps=3,cue="Nur einen bereits sicher beherrschten Widerstand verwenden; beide Hände getrennt trainieren.",advanced=true)
     }
+    // Explicitly described technique variants inherit equipment and location constraints.
+    private val techniques=listOf(
+        Triple("pushup","Tempo 3-1-1","Drei Sekunden absenken, eine Sekunde halten, kontrolliert hochdrücken."),
+        Triple("pushup","Pause unten","Kurz knapp über dem Boden halten, dann hochdrücken."),
+        Triple("pushup","Breiter Handstand","Hände etwas breiter als Schulterbreite setzen; Ellbogen nicht extrem ausstellen."),
+        Triple("pushup","Halbe Wiederholung zusätzlich","Absenken, halb hoch, wieder absenken, vollständig hochdrücken."),
+        Triple("squat","Tempo 3-1-1","Drei Sekunden absenken, kurz halten, aufrichten."),
+        Triple("squat","Pause unten","In schmerzfreier Tiefe kurz stabil halten."),
+        Triple("squat","1,5 Wiederholungen","Tief, halb aufrichten, erneut tief, vollständig aufrichten."),
+        Triple("split","Tempo","Langsam absenken, beide Seiten gleichmäßig trainieren."),
+        Triple("split","Pause unten","In stabiler unterer Position kurz halten."),
+        Triple("reverse_lunge","Tempo","Rückwärtigen Schritt langsam und kontrolliert ausführen."),
+        Triple("side_lunge","Pause","In der seitlichen Position kurz halten."),
+        Triple("bridge","Pause oben","Oben Gesäß anspannen und zwei Sekunden halten."),
+        Triple("bridge","Langsames Absenken","Becken über drei Sekunden absenken."),
+        Triple("single_bridge","Pause oben","Pro Seite oben zwei Sekunden halten."),
+        Triple("calf","Tempo","Langsam absenken und ohne Schwung anheben."),
+        Triple("calf","Einbeinig","Mit leichter Abstützung auf einem Bein anheben."),
+        Triple("plank","Schulterbreite Füße","Füße etwas breiter für stabilen Rumpf."),
+        Triple("plank","Enger Fußstand","Füße zusammen, Rumpf kontrolliert stabilisieren."),
+        Triple("side_plank","Knie abgestützt","Unteres Knie ablegen, Hüfte gestreckt halten."),
+        Triple("side_plank","Oberer Arm nach oben","Oberen Arm senkrecht strecken; Schulter stabil halten."),
+        Triple("deadbug","Nur Beine","Arme ruhig halten, Beine abwechselnd strecken."),
+        Triple("deadbug","Diagonal mit Pause","Gegenüberliegenden Arm und Bein strecken, kurz halten."),
+        Triple("bird_dog","Pause","Diagonal strecken und zwei Sekunden halten."),
+        Triple("hollow","Knie gebeugt","Knie anwinkeln und unteren Rücken am Boden halten."),
+        Triple("reverse_crunch","Tempo","Becken langsam anheben und absenken."),
+        Triple("mountain","Cross-body","Knie abwechselnd zur gegenüberliegenden Seite führen."),
+        Triple("mountain","Kontrolliert","Knie langsam nach vorn ziehen, kein Springen."),
+        Triple("shoulder_tap","Pause","Hand kurz von Schulter lösen, Becken stabil halten."),
+        Triple("burpee","Step-back ohne Sprung","Einzeln in den Stütz steigen und kontrolliert aufrichten."),
+        Triple("march","Armzug","Arme bewusst gegengleich führen."),
+        Triple("shadow","Jab-Cross","Gerade Schläge locker abwechseln, Ellbogen nicht durchschlagen."),
+        Triple("shadow","Ausweichschritte","Kleine kontrollierte Seitenschritte mit lockeren Schlägen."),
+        Triple("bear","Rückwärts","Langsam rückwärts krabbeln, ausreichend Platz prüfen."),
+        Triple("crab","Seitwärts","Seitlich krabbeln, Schultern nur schmerzfrei belasten."),
+        Triple("run","Lockerer Dauerlauf","Gleichmäßiges, gesprächsfähiges Tempo."),
+        Triple("rower","Technikfokus","Bein-Rumpf-Arm-Sequenz bewusst kontrollieren."),
+        Triple("treadmill","Gleichmäßiger Lauf","Individuell vertrautes Tempo, Sicherheitsclip verwenden."),
+        Triple("pullup","Tempo","Langsam absenken, ohne Schwung ziehen."),
+        Triple("pullup","Pause oben","Obere Position kurz kontrolliert halten."),
+        Triple("hang","Untergriff","Nur schmerzfreie Griffposition; Füße bei Bedarf abstützen."),
+        Triple("hang","Schulteraktivierung","Schultern sanft aktivieren, nicht bis zum Griffversagen."),
+        Triple("knee_raise","Seitlich","Knie abwechselnd leicht seitlich anheben."),
+        Triple("dip","Tempo","Langsam in individuell schmerzfreie Tiefe absenken."),
+        Triple("curlpress","Alternierend","Jeweils eine Seite curlen und drücken, Rumpf stabil."),
+        Triple("curl","Alternierend","Hanteln abwechselnd curlen, Ellbogen ruhig."),
+        Triple("floorpress","Pause unten","Oberarme kurz am Boden absetzen, kontrolliert drücken."),
+        Triple("thruster","Pause in Kniebeuge","Kniebeuge kurz halten, dann kontrolliert aufrichten und drücken."),
+        Triple("goblet","Tempo","Drei Sekunden absenken, ohne Schwung aufrichten."),
+        Triple("goblet","Pause unten","Hantel nah an der Brust; unten kurz halten."),
+        Triple("row","Pause oben","Hantel zum Rumpf ziehen, Schulterblatt kurz halten."),
+        Triple("row","Tempo","Hantel langsam absenken, Rumpf neutral halten."),
+        Triple("suitcase","Seitenwechsel","Nach halber Zeit die Seite wechseln."),
+        Triple("rdl","Tempo","Hüfte langsam nach hinten führen, Hantel körpernah."),
+        Triple("barrow","Pause oben","Stange zum Rumpf ziehen und kurz halten."),
+        Triple("bandpull","Pause","Band auf Brusthöhe auseinanderziehen, kurz halten."),
+        Triple("bandwalk","Vorwärts-diagonal","Kleine diagonale Schritte, Knie stabil halten."),
+        Triple("bandcurl","Tempo","Band kontrolliert ablassen, Spannung halten."),
+        Triple("bandbridge","Pause oben","Oben Hüfte und Knie stabil halten."),
+        Triple("chin","Tempo","Untergriff, langsam absenken."),
+        Triple("rings","Einzelner Griffwechsel","Nur einen kontrollierten Griffwechsel ausführen und sicher absteigen."),
+        Triple("wheels","Einzelner Wechsel","Ein Rad kontrolliert greifen, sicher absteigen."),
+        Triple("monkey","Kurzer Teilabschnitt","Wenige bekannte Griffe mit sicherem Abstieg."),
+        Triple("ascending","Kurzer Teilabschnitt","Wenige vertraute Griffe bergauf, nicht bis zur Ermüdung."),
+        Triple("cargo","Kurzer Aufstieg","Nur in vertrauter Höhe mit sicherem Abstieg."),
+        Triple("mobshoulder","Schulterkreise","Langsam vorwärts und rückwärts kreisen."),
+        Triple("mobhip","Hüftkreise","Kleine kontrollierte Kreise in beide Richtungen."),
+        Triple("mobankle","Knie nach vorn","Ferse am Boden, Knie sanft über Fuß führen."),
+        Triple("mobspine","Rotation im Sitzen","Brustwirbelsäule sanft drehen, Becken stabil.")
+    )
+    val exercises=baseExercises+techniques.mapIndexed{index,(key,name,cue)->
+        val base=baseExercises.first{it.key==key}
+        base.copy(key="${key}_tech_${index}",name="${base.name} – $name",cue=cue,
+            reps=base.reps?.let{maxOf(1,it*2/3)},
+            advanced=base.advanced || key in setOf("pullup","chin","dip","rings","wheels","monkey","ascending","cargo"))
+    }
+
 }
 object Generator {
     /** A replacement must preserve the requested focus, movement area and equipment constraints. */

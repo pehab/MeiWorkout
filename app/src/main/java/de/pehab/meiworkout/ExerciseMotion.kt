@@ -16,7 +16,7 @@ import kotlin.math.sin
 
 /** Native offline demonstration for exercises with individually defined poses. */
 @Composable fun ExerciseMotion(key:String){
-    if(key !in setOf("curlpress","squat","goblet","pushup","slowpush","kneepush")) return
+    if(key !in setOf("curlpress","squat","goblet","pushup","slowpush","kneepush","bridge","plank","deadbug","calf","curl","pike")) return
     val transition=rememberInfiniteTransition(label="movement")
     val phase by transition.animateFloat(0f,1f,infiniteRepeatable(tween(4200,easing=LinearEasing),RepeatMode.Restart),label="phase")
     val ink=MaterialTheme.colorScheme.onSurface
@@ -56,6 +56,46 @@ import kotlin.math.sin
                 val hand=shoulder+Offset(18f*unit,if(key=="goblet") 10f*unit else -1f*unit)
                 limb(shoulder,shoulder+Offset(10f*unit,12f*unit));limb(shoulder+Offset(10f*unit,12f*unit),hand)
                 if(key=="goblet")weight(hand)
+            }
+            "bridge"->{
+                val shoulder=point(65f,132f);val hip=point(112f,130f-32f*cycle);val knee=point(154f,100f);val ankle=point(178f,139f)
+                head(point(48f,132f));limb(shoulder,hip);limb(hip,knee);limb(knee,ankle)
+                limb(shoulder,point(96f,139f))
+            }
+            "plank"->{
+                val shoulder=point(155f,85f);val hip=point(98f,107f);val foot=point(43f,139f)
+                head(point(169f,80f));limb(shoulder,hip);limb(hip,foot)
+                limb(shoulder,point(153f,139f));limb(point(153f,139f),point(183f,139f))
+            }
+            "calf"->{
+                val ankle=point(120f,139f-10f*cycle);val hip=point(120f,88f-10f*cycle);val shoulder=point(120f,45f-10f*cycle)
+                head(shoulder+Offset(0f,-13f*unit));limb(shoulder,hip);limb(hip,ankle);limb(ankle,point(139f,140f))
+                limb(shoulder,shoulder+Offset(0f,37f*unit))
+            }
+            "curl"->{
+                val shoulder=point(120f,45f);val hip=point(120f,91f)
+                head(point(120f,30f));limb(shoulder,hip)
+                for(sign in listOf(-1f,1f)){
+                    limb(hip,point(120f+sign*17f,140f))
+                    val s=point(120f+sign*13f,45f);val elbow=s+Offset(0f,23f*unit)
+                    val angle=PI/2-cycle*PI
+                    val hand=elbow+Offset(sign*(cos(angle)*22).toFloat()*unit,(sin(angle)*22).toFloat()*unit)
+                    limb(s,elbow);limb(elbow,hand);weight(hand)
+                }
+            }
+            "deadbug"->{
+                val shoulder=point(85f,131f);val hip=point(130f,131f)
+                head(point(68f,131f));limb(shoulder,hip)
+                limb(shoulder,point(85f-37f*cycle,90f+24f*cycle))
+                limb(shoulder,point(88f,90f))
+                limb(hip,point(130f,99f));limb(point(130f,99f),point(162f,99f))
+                val knee=point(130f+22f*cycle,99f+21f*cycle)
+                limb(hip,knee);limb(knee,point(162f+30f*cycle,99f+25f*cycle))
+            }
+            "pike"->{
+                val hip=point(95f,53f);val feet=point(42f,139f);val shoulder=point(148f,88f+28f*cycle)
+                limb(hip,feet);limb(hip,shoulder);head(shoulder+Offset(10f*unit,9f*unit))
+                val elbow=point(156f-15f*cycle,114f);limb(shoulder,elbow);limb(elbow,point(170f,140f))
             }
             else->{
                 val shoulder=point(155f,65f+35f*cycle);val hip=point(95f,92f+23f*cycle)

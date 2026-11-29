@@ -6,6 +6,8 @@ import android.media.ToneGenerator
 import android.app.Activity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +41,20 @@ import java.util.Date
     var location by remember { mutableStateOf(TrainingLocation.INDOOR) }
     var effort by remember { mutableStateOf(Effort.MEDIUM) }
     var plan by remember { mutableStateOf<WorkoutPlan?>(null) }
+    val context=LocalContext.current
+    var exportPlan by remember { mutableStateOf<WorkoutPlan?>(null) }
+    var exportStatus by remember { mutableStateOf("") }
+    val exporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
+        if(uri!=null){
+            val pending=exportPlan
+            exportStatus=runCatching{
+                checkNotNull(pending)
+                checkNotNull(context.contentResolver.openOutputStream(uri)).use{it.write(FitWorkout.encode(pending))}
+                "FIT-Datei gespeichert. Manuell in Garmin/NewFiles übertragen."
+            }.getOrElse{"FIT-Export fehlgeschlagen."}
+        }
+        exportPlan=null
+    }
     var replaceIndex by remember { mutableStateOf<Int?>(null) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -63,6 +79,9 @@ import java.util.Date
                     }
                 }
                 Button(onClick={running=true;onActive(true)}){Text("Training starten")}
+                OutlinedButton(onClick={exportPlan=workout;exporter.launch("MeiWorkout-${workout.minutes}min.fit")}){Text("Garmin FIT exportieren (Beta)")}
+                Text("Zeitbasierte Garmin-Intervalle; Wiederholungen und Gewichte als Hinweise.",style=MaterialTheme.typography.labelSmall)
+                if(exportStatus.isNotBlank())Text(exportStatus)
             }
         }
     }
