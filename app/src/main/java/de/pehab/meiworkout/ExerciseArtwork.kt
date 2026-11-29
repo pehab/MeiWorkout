@@ -31,16 +31,19 @@ object ExerciseArtwork {
     }
     fun isReference(key:String):Boolean=key!=resolve(key) || key in setOf("row","rotate","heaven","flying","infinite")
     fun installed(context:Context)=runCatching{context.assets.open(archiveName).use{true}}.getOrDefault(false)
-    private val cache=object:LruCache<String,Bitmap>(8*1024*1024){
+    private val cache by lazy { object:LruCache<String,Bitmap>(8*1024*1024){
         override fun sizeOf(key:String,value:Bitmap)=value.byteCount
-    }
+    } }
     suspend fun bitmap(context:Context,key:String):Bitmap?=withContext(Dispatchers.IO){
         cache.get(key)?.let{return@withContext it}
         val bitmap=runCatching{
             ZipInputStream(context.assets.open(archiveName)).use{zip->
                 var entry=zip.nextEntry
                 while(entry!=null){
-                    if(entry.name=="exercise_artwork/$key.webp")return@use BitmapFactory.decodeStream(zip)
+                    if(entry.name=="exercise_artwork/$key.webp"){
+                        val bytes=zip.readBytes()
+                        return@use BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+                    }
                     zip.closeEntry();entry=zip.nextEntry
                 }
                 null
@@ -56,6 +59,7 @@ object ExerciseArtwork {
     if(key==null){fallback();return}
     val context=LocalContext.current.applicationContext
     val bitmap by produceState<Bitmap?>(null,key,context){
+        value=null
         value=ExerciseArtwork.bitmap(context,key)
     }
     val image=bitmap
