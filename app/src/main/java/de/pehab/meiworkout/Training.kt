@@ -359,7 +359,7 @@ object Generator {
         })
     }
 
-    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false):WorkoutPlan? {
+    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false,recovery:RecoverySnapshot?=null):WorkoutPlan? {
         require(minutes in 15..90 && location!=TrainingLocation.BOTH)
         val available=equipment.filter { it.location==location || it.location==TrainingLocation.BOTH }
         val pool=Catalog.exercises.filter { ex ->
@@ -375,9 +375,10 @@ object Generator {
         val work=when(focus){Focus.POWER->20;Focus.STRENGTH->40;Focus.CARDIO->120;else->45}
         val pause=when(focus){Focus.POWER->100;Focus.STRENGTH->110;Focus.CARDIO->30;else->when(effort){Effort.EASY->45;Effort.MEDIUM->30;Effort.HARD->20}}
         val safePool=pool.filterNot { it.advanced || it.key in setOf("vestpush","vestsquat","vestlunge","tuck","lungejump","bargood","barfront","negpull","dipnegative") }
-        val candidates=if(allowAdvanced) pool else safePool
+        val eligible=if(allowAdvanced) pool else safePool
+        val candidates=if(recovery!=null && focus!=Focus.RECOVERY) eligible.filter{recovery.score(it)>=60} else eligible
         if(candidates.isEmpty()) return null
-        val distinctFamilies=candidates.shuffled(random).distinctBy { it.key.substringBefore("_tech_") }
+        val distinctFamilies=candidates.shuffled(random).sortedByDescending{if(focus==Focus.RECOVERY) 0 else (recovery?.score(it) ?: 100)/10}.distinctBy { it.key.substringBefore("_tech_") }
         val chosen=if(area==Area.FULL) {
             val groups=distinctFamilies.groupBy { it.area }.values.map { it.toMutableList() }.toMutableList()
             buildList { while(size<8 && groups.any { it.isNotEmpty() }) groups.forEach { if(size<8 && it.isNotEmpty()) add(it.removeAt(0)) } }

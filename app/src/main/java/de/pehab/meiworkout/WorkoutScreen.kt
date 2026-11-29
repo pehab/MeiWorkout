@@ -35,6 +35,8 @@ import java.util.Date
 }
 @Composable fun WorkoutScreen(vm:EquipmentViewModel,onActive:(Boolean)->Unit){
     val equipment by vm.equipment.collectAsState()
+    LaunchedEffect(Unit){vm.refreshRecovery()}
+    var respectRecovery by remember { mutableStateOf(true) }
     var focus by remember { mutableStateOf(Focus.OCR) }
     var area by remember { mutableStateOf(Area.FULL) }
     var minutes by remember { mutableIntStateOf(30) }
@@ -68,8 +70,16 @@ import java.util.Date
             Choices("Körperbereich",Area.entries,area,{area=it;plan=null}){it.label}
             Choices("Dauer",listOf(15,30,45,60,90),minutes,{minutes=it;plan=null}){"$it min"}
             Choices("Intensität",Effort.entries,effort,{effort=it;plan=null}){it.label}
-            Button(onClick={plan=Generator.create(focus,area,minutes,location,effort,equipment);error=plan==null}){Text("Training generieren")}
-            if(error && plan==null) Text("Keine passende Übung gefunden. Bitte Fokus, Bereich oder Equipment ändern.")
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Checkbox(checked=respectRecovery,onCheckedChange={respectRecovery=it;plan=null})
+                Text("Regeneration berücksichtigen",modifier=Modifier.padding(top=12.dp))
+            }
+            if(respectRecovery) vm.recovery?.let{snapshot->
+                val tired=snapshot.mostLoaded.filter{it.readiness<60}
+                if(tired.isNotEmpty()) Text("Heute eher schonen: "+tired.joinToString{it.muscle.label})
+            }
+            Button(enabled=!respectRecovery || vm.recovery!=null,onClick={plan=Generator.create(focus,area,minutes,location,effort,equipment,recovery=if(respectRecovery)vm.recovery else null);error=plan==null}){Text("Training generieren")}
+            if(error && plan==null) Text("Keine passende Übung gefunden. Bitte Fokus, Bereich oder Equipment ändern oder Regeneration wählen.")
             plan?.let { workout ->
                 Text("Vorschau · ${workout.minutes} Minuten",style=MaterialTheme.typography.titleLarge)
                 workout.steps.forEachIndexed { i,step ->
@@ -88,7 +98,7 @@ import java.util.Date
     val selected=replaceIndex
     val current=plan
     if(selected!=null && current!=null){
-        val options=Generator.alternatives(current,selected,equipment)
+        val options=Generator.alternatives(current,selected,equipment).filter{!respectRecovery || current.focus==Focus.RECOVERY || (vm.recovery?.score(it) ?: 0)>=60}
         AlertDialog(onDismissRequest={replaceIndex=null},title={Text("Übung austauschen")},
             text={
                 if(options.isEmpty()) Text("Keine geeignete Alternative verfügbar.")
@@ -107,6 +117,7 @@ import java.util.Date
     var paused by remember { mutableStateOf(false) }
     var reps by remember { mutableStateOf(plan.steps[0].reps?.toString().orEmpty()) }
     var weight by remember { mutableStateOf(plan.steps[0].exercise.weight?.toString().orEmpty()) }
+    var exertion by remember { mutableStateOf<Int?>(null) }
     val results=remember { mutableStateListOf<ExerciseResult>() }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -124,9 +135,10 @@ import java.util.Date
     fun advance(record:Boolean){
         if(step==null)return
         if(record && !step.rest && step.exercise.key !in listOf("warm","cool")){
-            results.add(ExerciseResult(sessionId=0,exerciseKey=step.exercise.key,setNumber=results.count{it.exerciseKey==step.exercise.key}+1,repetitions=reps.toIntOrNull()?.coerceAtLeast(0),durationSeconds=step.seconds-remaining,weightKg=weight.replace(',','.').toDoubleOrNull()?.takeIf{it>=0},exertion=null))
+            results.add(ExerciseResult(sessionId=0,exerciseKey=step.exercise.key,setNumber=results.count{it.exerciseKey==step.exercise.key}+1,repetitions=reps.toIntOrNull()?.coerceAtLeast(0),durationSeconds=step.seconds-remaining,weightKg=weight.replace(',','.').toDoubleOrNull()?.takeIf{it>=0},exertion=exertion))
         }
         index++
+        exertion=null
         plan.steps.getOrNull(index)?.let { remaining=it.seconds;reps=it.reps?.toString().orEmpty();weight=it.exercise.weight?.toString().orEmpty() }
         paused=false
     }
@@ -168,6 +180,12 @@ import java.util.Date
             Text("%02d:%02d".format(remaining/60,remaining%60),style=MaterialTheme.typography.displayLarge)
             if(step.reps!=null) OutlinedTextField(reps,{reps=it},label={Text("Geschaffte Wiederholungen")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
             if(step.exercise.weight!=null) OutlinedTextField(weight,{weight=it},label={Text("Gewicht pro Gerät (kg)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+            if(!step.rest && step.exercise.key !in setOf("warm","cool") && step.reps!=null){
+                Text("Anstrengung (optional, 1–10): "+(exertion?.toString() ?: "–"))
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    listOf(3,5,7,9,10).forEach{r->FilterChip(exertion==r,{exertion=r},label={Text(r.toString())})}
+                }
+            }
             Button(onClick={advance(true)}){Text("Abschließen / Weiter")}
             OutlinedButton(onClick={paused=!paused}){Text(if(paused)"Fortsetzen" else "Pause")}
             TextButton(onClick={advance(false)}){Text("Überspringen")}
@@ -178,8 +196,18 @@ import java.util.Date
 }
 @Composable fun HistoryScreen(vm:EquipmentViewModel){
     val sessions by vm.sessions.collectAsState()
+    LaunchedEffect(Unit){vm.refreshRecovery()}
     LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         item { Text("Trainingshistorie",style=MaterialTheme.typography.headlineMedium);Text("${sessions.size} Einheiten · ${sessions.sumOf{it.durationMinutes}} Minuten") }
+        item {
+            Text("Geschätzte Regeneration",style=MaterialTheme.typography.titleLarge)
+            Text("Orientierungswerte aus absolvierten Sätzen, keine Messung deiner tatsächlichen Erholung.",style=MaterialTheme.typography.bodySmall)
+            vm.recovery?.mostLoaded?.forEach{state->
+                Text(state.muscle.label+" · "+state.readiness+" %")
+                LinearProgressIndicator(progress={state.readiness/100f},modifier=Modifier.fillMaxWidth())
+                Spacer(Modifier.height(5.dp))
+            }
+        }
         items(sessions,key={it.id}){s-> ElevatedCard { Column(Modifier.fillMaxWidth().padding(12.dp)){Text(s.focus+" · "+s.targetArea);Text("${s.durationMinutes} min · ${s.location.name}");Text(DateFormat.getDateTimeInstance().format(Date(s.createdAtEpochMs))) } } }
     }
 }

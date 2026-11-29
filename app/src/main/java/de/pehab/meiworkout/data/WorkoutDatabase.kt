@@ -51,7 +51,15 @@ data class ExerciseResult(
     val exertion: Int?
 )
 
+data class CompletedSet(
+    val exerciseKey:String, val repetitions:Int?, val durationSeconds:Int?,
+    val weightKg:Double?, val exertion:Int?, val finishedAtEpochMs:Long, val focus:String
+)
+
 @Dao interface SessionDao {
+    @Query("SELECT r.exerciseKey, r.repetitions, r.durationSeconds, r.weightKg, r.exertion, s.finishedAtEpochMs, s.focus FROM exercise_results r JOIN sessions s ON s.id=r.sessionId WHERE s.finishedAtEpochMs IS NOT NULL AND s.finishedAtEpochMs >= :since")
+    suspend fun completedSetsSince(since:Long):List<CompletedSet>
+
     @Insert suspend fun insert(session: TrainingSession): Long
     @Insert suspend fun insertResult(result: ExerciseResult)
     @Transaction suspend fun saveCompleted(session: TrainingSession, results: List<ExerciseResult>) {

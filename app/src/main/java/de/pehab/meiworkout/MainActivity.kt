@@ -35,8 +35,16 @@ class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
     val sessions = db.sessions().observeSessions().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
     fun save(session: TrainingSession, results: List<ExerciseResult>, done: (Boolean)->Unit) {
         viewModelScope.launch {
-            try { db.sessions().saveCompleted(session, results); done(true) }
+            try { db.sessions().saveCompleted(session, results); refreshRecovery(); done(true) }
             catch (e: Exception) { done(false) }
+        }
+    }
+    var recovery by mutableStateOf<RecoverySnapshot?>(null)
+        private set
+    fun refreshRecovery(){
+        viewModelScope.launch {
+            val now=System.currentTimeMillis()
+            recovery=RecoveryEngine.evaluate(db.sessions().completedSetsSince(now-7L*86400000),now)
         }
     }
     fun add(name: String, location: TrainingLocation) {
