@@ -64,7 +64,10 @@ data class CompletedSet(
 
     @Insert suspend fun insert(session: TrainingSession): Long
     @Insert suspend fun insertResult(result: ExerciseResult)
+    @Query("SELECT id FROM sessions WHERE createdAtEpochMs=:started LIMIT 1")
+    suspend fun findStarted(started:Long):Long?
     @Transaction suspend fun saveCompleted(session: TrainingSession, results: List<ExerciseResult>) {
+        if(findStarted(session.createdAtEpochMs)!=null)return
         val id = insert(session)
         results.forEach { insertResult(it.copy(sessionId=id)) }
     }

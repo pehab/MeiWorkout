@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
+class EquipmentViewModel(private val db: WorkoutDatabase,val appContext:android.content.Context): ViewModel() {
     val equipment = db.equipment().observeAll().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     val sessions = db.sessions().observeSessions().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
     fun save(session: TrainingSession, results: List<ExerciseResult>, done: (Boolean)->Unit) {
@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: EquipmentViewModel = viewModel(factory=object: ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T: ViewModel> create(modelClass: Class<T>): T = EquipmentViewModel(db) as T
+                override fun <T: ViewModel> create(modelClass: Class<T>): T = EquipmentViewModel(db,applicationContext) as T
             })
             MaterialTheme(colorScheme=darkColorScheme()) { MeiWorkoutScreen(vm) }
         }
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun MeiWorkoutScreen(vm: EquipmentViewModel) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(if(ActiveWorkoutStore(vm.appContext).exists())2 else 0) }
     val tabs=listOf("Start","Equipment","Training","Statistik","Übungen")
     var workoutActive by remember { mutableStateOf(false) }
     Scaffold(topBar={TopAppBar(title={Text("MeiWorkout")})},
