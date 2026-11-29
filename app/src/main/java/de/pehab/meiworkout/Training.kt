@@ -156,6 +156,29 @@ object Catalog {
     }
 }
 object Generator {
+    /** A replacement must preserve the requested focus, movement area and equipment constraints. */
+    fun alternatives(plan:WorkoutPlan, index:Int, equipment:List<Equipment>):List<Exercise> {
+        val step=plan.steps.getOrNull(index) ?: return emptyList()
+        if(step.rest || step.exercise.key in setOf("warm","cool")) return emptyList()
+        val available=equipment.filter { it.location==plan.location || it.location==TrainingLocation.BOTH }
+        val used=plan.steps.map { it.exercise.key }.toSet()
+        return Catalog.exercises.filter { ex ->
+            ex.key!=step.exercise.key && ex.area==step.exercise.area &&
+            plan.focus in ex.focuses && (ex.reps==null)==(step.reps==null) &&
+            !ex.advanced && ex.key !in setOf("vestpush","vestsquat","vestlunge","tuck","lungejump","bargood","barfront","negpull","dipnegative") &&
+            (!ex.outdoor || plan.location==TrainingLocation.OUTDOOR) &&
+            (ex.equipment==null || available.filter { it.name==ex.equipment }.sumOf { it.quantity }>=ex.count)
+        }.sortedWith(compareBy<Exercise> { it.key in used }.thenBy { it.name })
+    }
+    fun replace(plan:WorkoutPlan,index:Int,replacement:Exercise,equipment:List<Equipment>):WorkoutPlan {
+        if(replacement !in alternatives(plan,index,equipment)) return plan
+        val old=plan.steps[index]
+        val reps=replacement.reps?.let { if(plan.effort==Effort.EASY) maxOf(1,it*2/3) else it }
+        return plan.copy(steps=plan.steps.mapIndexed { i,step ->
+            if(i==index) old.copy(exercise=replacement,reps=reps) else step
+        })
+    }
+
     fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false):WorkoutPlan? {
         require(minutes in 15..90 && location!=TrainingLocation.BOTH)
         val available=equipment.filter { it.location==location || it.location==TrainingLocation.BOTH }

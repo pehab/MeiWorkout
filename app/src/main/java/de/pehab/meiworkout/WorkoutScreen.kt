@@ -1,6 +1,12 @@
 package de.pehab.meiworkout
 
 import android.os.SystemClock
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.app.Activity
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,6 +39,7 @@ import java.util.Date
     var location by remember { mutableStateOf(TrainingLocation.INDOOR) }
     var effort by remember { mutableStateOf(Effort.MEDIUM) }
     var plan by remember { mutableStateOf<WorkoutPlan?>(null) }
+    var replaceIndex by remember { mutableStateOf<Int?>(null) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     if(running && plan!=null){
@@ -49,10 +56,29 @@ import java.util.Date
             if(error && plan==null) Text("Keine passende Übung gefunden. Bitte Fokus, Bereich oder Equipment ändern.")
             plan?.let { workout ->
                 Text("Vorschau · ${workout.minutes} Minuten",style=MaterialTheme.typography.titleLarge)
-                workout.steps.filterNot { it.rest }.forEach { Text("${it.exercise.name} · ${it.reps?.let { r -> "$r Wdh. / " } ?: ""}${it.seconds} s") }
+                workout.steps.forEachIndexed { i,step ->
+                    if(!step.rest) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                        Text("${step.exercise.name} · ${step.reps?.let { r -> "$r Wdh. / " } ?: ""}${step.seconds} s",modifier=Modifier.weight(1f))
+                        if(step.exercise.key !in setOf("warm","cool")) TextButton(onClick={replaceIndex=i}){Text("Tauschen")}
+                    }
+                }
                 Button(onClick={running=true;onActive(true)}){Text("Training starten")}
             }
         }
+    }
+    val selected=replaceIndex
+    val current=plan
+    if(selected!=null && current!=null){
+        val options=Generator.alternatives(current,selected,equipment)
+        AlertDialog(onDismissRequest={replaceIndex=null},title={Text("Übung austauschen")},
+            text={
+                if(options.isEmpty()) Text("Keine geeignete Alternative verfügbar.")
+                else LazyColumn(Modifier.heightIn(max=360.dp)){
+                    items(options,key={it.key}){ ex ->
+                        TextButton(onClick={plan=Generator.replace(current,selected,ex,equipment);replaceIndex=null}){Text(ex.name)}
+                    }
+                }
+            },confirmButton={TextButton(onClick={replaceIndex=null}){Text("Schließen")}})
     }
 }
 @Composable private fun RunWorkout(plan:WorkoutPlan,vm:EquipmentViewModel,onFinish:()->Unit){
@@ -66,16 +92,16 @@ import java.util.Date
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
-    val step=plan.steps.getOrNull(index)
-    LaunchedEffect(index,paused){
-        if(step!=null && !paused){
-            val deadline=SystemClock.elapsedRealtime()+remaining*1000L
-            while(remaining>0){
-                delay(200)
-                remaining=((deadline-SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0).toInt()
-            }
-        }
+    var sound by remember { mutableStateOf(true) }
+    var autoAdvance by remember { mutableStateOf(true) }
+    val activity=LocalContext.current as? Activity
+    val tone=remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
+    DisposableEffect(Unit){
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);tone?.release() }
     }
+    BackHandler { paused=true;confirmExit=true }
+    val step=plan.steps.getOrNull(index)
     fun advance(record:Boolean){
         if(step==null)return
         if(record && !step.rest && step.exercise.key !in listOf("warm","cool")){
@@ -84,6 +110,20 @@ import java.util.Date
         index++
         plan.steps.getOrNull(index)?.let { remaining=it.seconds;reps=it.reps?.toString().orEmpty();weight=it.exercise.weight?.toString().orEmpty() }
         paused=false
+    }
+    LaunchedEffect(index,paused){
+        if(step!=null && !paused){
+            val deadline=SystemClock.elapsedRealtime()+remaining*1000L
+            while(remaining>0){
+                val before=remaining
+                delay(100)
+                remaining=((deadline-SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0).toInt()
+                if(sound && remaining in 1..3 && before!=remaining) tone?.startTone(ToneGenerator.TONE_PROP_BEEP,100)
+            }
+            if(sound) tone?.startTone(ToneGenerator.TONE_PROP_ACK,180)
+            // Repetition sets always require manual confirmation.
+            if(autoAdvance && step.reps==null && !step.exercise.advanced) advance(true)
+        }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         if(step==null){
@@ -100,6 +140,12 @@ import java.util.Date
             LinearProgressIndicator(progress={index.toFloat()/plan.steps.size},modifier=Modifier.fillMaxWidth())
             Text(step.exercise.name,style=MaterialTheme.typography.headlineMedium)
             Text(step.exercise.cue)
+            ExerciseMotion(step.exercise.key)
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                FilterChip(selected=sound,onClick={sound=!sound},label={Text("Ton")})
+                FilterChip(selected=autoAdvance,onClick={autoAdvance=!autoAdvance},label={Text("Auto-Wechsel")})
+            }
+            plan.steps.getOrNull(index+1)?.let{Text("Als Nächstes: ${it.exercise.name}",style=MaterialTheme.typography.bodyMedium)}
             Text("%02d:%02d".format(remaining/60,remaining%60),style=MaterialTheme.typography.displayLarge)
             if(step.reps!=null) OutlinedTextField(reps,{reps=it},label={Text("Geschaffte Wiederholungen")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
             if(step.exercise.weight!=null) OutlinedTextField(weight,{weight=it},label={Text("Gewicht pro Gerät (kg)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
@@ -109,7 +155,7 @@ import java.util.Date
             TextButton(onClick={paused=true;confirmExit=true}){Text("Training beenden")}
         }
     }
-    if(confirmExit) AlertDialog(onDismissRequest={confirmExit=false},title={Text("Training beenden?")},text={Text("Bisherige Sätze können gespeichert werden.")},confirmButton={TextButton(onClick={confirmExit=false;index=plan.steps.size}){Text("Beenden")}},dismissButton={TextButton(onClick={confirmExit=false}){Text("Fortsetzen")}})
+    if(confirmExit) AlertDialog(onDismissRequest={confirmExit=false;paused=false},title={Text("Training beenden?")},text={Text("Bisherige Sätze können gespeichert werden.")},confirmButton={TextButton(onClick={confirmExit=false;index=plan.steps.size}){Text("Beenden")}},dismissButton={TextButton(onClick={confirmExit=false;paused=false}){Text("Fortsetzen")}})
 }
 @Composable fun HistoryScreen(vm:EquipmentViewModel){
     val sessions by vm.sessions.collectAsState()

@@ -1,0 +1,72 @@
+package de.pehab.meiworkout
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Native offline demonstration for exercises with individually defined poses. */
+@Composable fun ExerciseMotion(key:String){
+    if(key !in setOf("curlpress","squat","goblet","pushup","slowpush","kneepush")) return
+    val transition=rememberInfiniteTransition(label="movement")
+    val phase by transition.animateFloat(0f,1f,infiniteRepeatable(tween(4200,easing=LinearEasing),RepeatMode.Restart),label="phase")
+    val ink=MaterialTheme.colorScheme.onSurface
+    val accent=MaterialTheme.colorScheme.primary
+    Canvas(Modifier.fillMaxWidth().height(160.dp)){
+        val unit=minOf(size.width/240f,size.height/150f)
+        val origin=Offset(size.width/2f-120f*unit,0f)
+        fun point(x:Float,y:Float)=origin+Offset(x*unit,y*unit)
+        fun limb(a:Offset,b:Offset){drawLine(ink,a,b,5f*unit,StrokeCap.Round)}
+        fun weight(p:Offset){drawLine(accent,p-Offset(8f*unit,0f),p+Offset(8f*unit,0f),6f*unit,StrokeCap.Round)}
+        fun head(p:Offset){drawCircle(ink,8f*unit,p)}
+        drawLine(ink.copy(alpha=.25f),point(25f,142f),point(215f,142f),unit)
+        val cycle=((1-cos(phase*2*PI))/2).toFloat()
+        when(key){
+            "curlpress"->{
+                val shoulder=point(120f,45f);val hip=point(120f,91f)
+                head(point(120f,30f));limb(shoulder,hip)
+                for(sign in listOf(-1f,1f)){
+                    limb(hip,point(120f+sign*13f,116f));limb(point(120f+sign*13f,116f),point(120f+sign*17f,140f))
+                    val s=point(120f+sign*13f,45f)
+                    val press=((cycle-.5f)*2f).coerceIn(0f,1f)
+                    val curl=(cycle*2f).coerceIn(0f,1f)
+                    val upper=PI/2-press*PI
+                    val lower=upper-curl*PI*(1-press)
+                    val e=s+Offset(sign*(cos(upper)*23).toFloat()*unit,(sin(upper)*23).toFloat()*unit)
+                    val h=e+Offset(sign*(cos(lower)*22).toFloat()*unit,(sin(lower)*22).toFloat()*unit)
+                    limb(s,e);limb(e,h);weight(h)
+                }
+            }
+            "squat","goblet"->{
+                val hip=point(116f-24f*cycle,78f+30f*cycle)
+                val knee=point(117f+18f*cycle,110f+7f*cycle)
+                val ankle=point(120f,139f)
+                val shoulder=point(116f-4f*cycle,45f+25f*cycle)
+                limb(hip,knee);limb(knee,ankle);limb(hip,shoulder)
+                head(shoulder+Offset(2f*unit,-12f*unit))
+                val hand=shoulder+Offset(18f*unit,if(key=="goblet") 10f*unit else -1f*unit)
+                limb(shoulder,shoulder+Offset(10f*unit,12f*unit));limb(shoulder+Offset(10f*unit,12f*unit),hand)
+                if(key=="goblet")weight(hand)
+            }
+            else->{
+                val shoulder=point(155f,65f+35f*cycle);val hip=point(95f,92f+23f*cycle)
+                val feet=point(42f,139f);val hand=point(165f,140f)
+                head(shoulder+Offset(13f*unit,-5f*unit));limb(shoulder,hip)
+                val knee=if(key=="kneepush")point(76f,140f) else hip+(feet-hip)*.5f
+                limb(hip,knee);limb(knee,feet)
+                val elbow=point(160f-22f*cycle,103f+12f*cycle)
+                limb(shoulder,elbow);limb(elbow,hand)
+            }
+        }
+    }
+    Text("Schematische Bewegungsansicht",style=MaterialTheme.typography.labelSmall)
+}
