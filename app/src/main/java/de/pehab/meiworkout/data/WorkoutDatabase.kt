@@ -72,11 +72,21 @@ data class CompletedSet(
     fun observeSessions(): Flow<List<TrainingSession>>
 }
 
-@Database(entities=[Equipment::class,TrainingSession::class,ExerciseResult::class],version=2,exportSchema=false)
+@Entity(tableName="performance_tests")
+data class PerformanceResult(@PrimaryKey(autoGenerate=true) val id:Long=0,val testKey:String,val measuredAt:Long,val value:Double)
+
+@Dao interface PerformanceDao {
+    @Query("SELECT * FROM performance_tests ORDER BY measuredAt DESC, id DESC")
+    fun observeAll():Flow<List<PerformanceResult>>
+    @Insert suspend fun insert(result:PerformanceResult)
+}
+
+@Database(entities=[Equipment::class,TrainingSession::class,ExerciseResult::class,PerformanceResult::class],version=3,exportSchema=false)
 @TypeConverters(EquipmentConverters::class)
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun equipment(): EquipmentDao
     abstract fun sessions(): SessionDao
+    abstract fun performance(): PerformanceDao
     companion object {
         private fun insertEquipment(db:SupportSQLiteDatabase,item:Equipment){
             db.execSQL("INSERT INTO equipment (name,type,location,quantity,weightKg,resistanceLbs) VALUES (?,?,?,?,?,?)",
@@ -90,10 +100,15 @@ abstract class WorkoutDatabase : RoomDatabase() {
                 }
             }
         }
+        val MIGRATION_2_3=object:Migration(2,3){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS performance_tests (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, testKey TEXT NOT NULL, measuredAt INTEGER NOT NULL, value REAL NOT NULL)")
+            }
+        }
         @Volatile private var instance: WorkoutDatabase? = null
         fun get(context: Context): WorkoutDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext,WorkoutDatabase::class.java,"meiworkout.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2,MIGRATION_2_3)
                 .addCallback(object:RoomDatabase.Callback(){
                     override fun onCreate(db:SupportSQLiteDatabase){
                         super.onCreate(db)

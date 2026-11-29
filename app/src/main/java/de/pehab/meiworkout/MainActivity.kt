@@ -34,6 +34,14 @@ class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
             catch (e: Exception) { done(false) }
         }
     }
+    val benchmarks=db.performance().observeAll().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
+    fun saveBenchmark(test:Benchmark,value:Double,done:(Boolean)->Unit){
+        if(!test.valid(value)){done(false);return}
+        viewModelScope.launch {
+            try { db.performance().insert(PerformanceResult(testKey=test.name,measuredAt=System.currentTimeMillis(),value=value));done(true) }
+            catch(e:Exception){done(false)}
+        }
+    }
     var recentSets by mutableStateOf<List<CompletedSet>>(emptyList())
         private set
     var recovery by mutableStateOf<RecoverySnapshot?>(null)

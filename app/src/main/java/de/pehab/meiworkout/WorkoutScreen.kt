@@ -41,6 +41,8 @@ import java.time.ZoneId
     val sessions by vm.sessions.collectAsState()
     val preferences=LocalContext.current.getSharedPreferences("training_preferences",0)
     var weeklyGoal by remember { mutableIntStateOf(preferences.getInt("weekly_goal",3).coerceIn(1,6)) }
+    var raceDate by remember { mutableStateOf(preferences.getString("race_date","").orEmpty()) }
+    var raceDraft by remember { mutableStateOf(raceDate) }
     var respectRecovery by remember { mutableStateOf(true) }
     var focus by remember { mutableStateOf(Focus.OCR) }
     var area by remember { mutableStateOf(Area.FULL) }
@@ -75,8 +77,17 @@ import java.time.ZoneId
             val done=WeeklyPlanner.completedThisWeek(sessions,today,zone).size
             Text("Wochenziel: $done / $weeklyGoal Einheiten",style=MaterialTheme.typography.titleMedium)
             Choices("Einheiten pro Woche",(1..6).toList(),weeklyGoal,{weeklyGoal=it;preferences.edit().putInt("weekly_goal",it).apply()}){it.toString()}
+            OutlinedTextField(raceDraft,{raceDraft=it},label={Text("OCR-Wettkampf (JJJJ-MM-TT)")},singleLine=true)
+            val parsedRace=runCatching{LocalDate.parse(raceDraft)}.getOrNull()
+            Row {
+                TextButton(enabled=parsedRace!=null,onClick={raceDate=parsedRace.toString();preferences.edit().putString("race_date",raceDate).apply();plan=null}){Text("Termin speichern")}
+                TextButton(onClick={raceDraft="";raceDate="";preferences.edit().remove("race_date").apply();plan=null}){Text("Entfernen")}
+            }
+            val phase=runCatching{LocalDate.parse(raceDate)}.getOrNull()?.let{RacePlanning.phase(today,it)}
+            phase?.let{Text("Wettkampfphase: "+it.label)}
             vm.recovery?.let{snapshot->
-                val suggestion=WeeklyPlanner.suggest(sessions,today,zone,weeklyGoal,snapshot,minutes)
+                val baseSuggestion=WeeklyPlanner.suggest(sessions,today,zone,weeklyGoal,snapshot,minutes)
+                val suggestion=phase?.let{RacePlanning.adjust(baseSuggestion,it,snapshot)} ?: baseSuggestion
                 ElevatedCard { Column(Modifier.fillMaxWidth().padding(12.dp)){
                     Text("Heute empfohlen: "+suggestion.focus.label+" · "+suggestion.area.label)
                     Text(suggestion.reason,style=MaterialTheme.typography.bodySmall)
@@ -214,9 +225,22 @@ import java.time.ZoneId
 }
 @Composable fun HistoryScreen(vm:EquipmentViewModel){
     val sessions by vm.sessions.collectAsState()
+    var showBenchmarks by remember { mutableStateOf(false) }
     LaunchedEffect(Unit){vm.refreshRecovery()}
+    if(showBenchmarks){BenchmarkScreen(vm){showBenchmarks=false};return}
     LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        item { Text("Trainingshistorie",style=MaterialTheme.typography.headlineMedium);Text("${sessions.size} Einheiten · ${sessions.sumOf{it.durationMinutes}} Minuten") }
+        item {
+            Text("Trainingshistorie",style=MaterialTheme.typography.headlineMedium)
+            Text("${sessions.size} Einheiten · ${sessions.sumOf{it.durationMinutes}} Minuten")
+            Button(onClick={showBenchmarks=true}){Text("Leistungstests und Entwicklung")}
+            val today=LocalDate.now();val zone=ZoneId.systemDefault()
+            Text("Letzte 4 Kalenderwochen",style=MaterialTheme.typography.titleMedium)
+            (3 downTo 0).forEach{offset->
+                val day=today.minusWeeks(offset.toLong())
+                val week=WeeklyPlanner.completedThisWeek(sessions,day,zone)
+                Text("${day.minusDays((day.dayOfWeek.value-1).toLong())}: ${week.size} Einheiten · ${week.sumOf{it.durationMinutes}} min")
+            }
+        }
         item {
             Text("Geschätzte Regeneration",style=MaterialTheme.typography.titleLarge)
             Text("Orientierungswerte aus absolvierten Sätzen, keine Messung deiner tatsächlichen Erholung.",style=MaterialTheme.typography.bodySmall)
