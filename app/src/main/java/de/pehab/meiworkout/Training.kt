@@ -367,7 +367,7 @@ object Generator {
         return Catalog.exercises.filter { ex ->
             ex.key!=step.exercise.key && ex.area==step.exercise.area &&
             plan.focus in ex.focuses && (ex.reps==null)==(step.reps==null) &&
-            !ex.advanced && ex.key !in setOf("vestpush","vestsquat","vestlunge","tuck","lungejump","bargood","barfront","negpull","dipnegative") &&
+            !TrainingProfile.requiresApproval(ex) &&
             (!ex.outdoor || plan.location==TrainingLocation.OUTDOOR) &&
             (ex.equipment==null || available.filter { it.name==ex.equipment }.sumOf { it.quantity }>=ex.count)
         }.sortedWith(compareBy<Exercise> { it.key in used }.thenBy { it.name })
@@ -381,11 +381,11 @@ object Generator {
         })
     }
 
-    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false,recovery:RecoverySnapshot?=null,history:List<CompletedSet> = emptyList()):WorkoutPlan? {
+    fun create(focus:Focus,area:Area,minutes:Int,location:TrainingLocation,effort:Effort,equipment:List<Equipment>,random:Random=Random.Default,allowAdvanced:Boolean=false,recovery:RecoverySnapshot?=null,history:List<CompletedSet> = emptyList(),approved:Set<String> = emptySet(),form:DailyForm=DailyForm.NORMAL,benchmarks:List<PerformanceResult> = emptyList()):WorkoutPlan? {
         require(minutes in 15..90 && location!=TrainingLocation.BOTH)
         val available=equipment.filter { it.location==location || it.location==TrainingLocation.BOTH }
         val pool=Catalog.exercises.filter { ex ->
-            (!ex.advanced || allowAdvanced) && focus in ex.focuses && (area==Area.FULL || ex.area==area) &&
+            (allowAdvanced || TrainingProfile.eligible(ex,approved,form)) && focus in ex.focuses && (area==Area.FULL || ex.area==area) &&
             (!ex.outdoor || location==TrainingLocation.OUTDOOR) &&
             (ex.equipment==null || available.filter { it.name==ex.equipment }.sumOf { it.quantity }>=ex.count)
         }
@@ -396,8 +396,7 @@ object Generator {
         var remaining=minutes*60-warm-cool
         val work=when(focus){Focus.POWER->20;Focus.STRENGTH->40;Focus.CARDIO->120;else->45}
         val pause=when(focus){Focus.POWER->100;Focus.STRENGTH->110;Focus.CARDIO->30;else->when(effort){Effort.EASY->45;Effort.MEDIUM->30;Effort.HARD->20}}
-        val safePool=pool.filterNot { it.advanced || it.key in setOf("vestpush","vestsquat","vestlunge","tuck","lungejump","bargood","barfront","negpull","dipnegative") }
-        val eligible=if(allowAdvanced) pool else safePool
+        val eligible=pool.filter{(allowAdvanced || TrainingProfile.eligible(it,approved,form)) && TrainingProfile.benchmarkCap(it,it.reps,benchmarks)!=0}
         val candidates=if(recovery!=null && focus!=Focus.RECOVERY) eligible.filter{recovery.score(it)>=60} else eligible
         if(candidates.isEmpty()) return null
         val distinctFamilies=candidates.shuffled(random).sortedByDescending{if(focus==Focus.RECOVERY) 0 else (recovery?.score(it) ?: 100)/10}.distinctBy { it.key.substringBefore("_tech_") }
@@ -408,10 +407,14 @@ object Generator {
         var i=0
         while(remaining>=work+pause){
             val ex=chosen[i++%chosen.size]
-            val reps=Progression.repetitions(ex,effort,history)
-            steps.add(WorkoutStep(ex,work,reps))
+            val reps=TrainingProfile.benchmarkCap(ex,Progression.repetitions(ex,effort,history),benchmarks)
+            val duration=Progression.duration(ex,work,effort,history)
+            if(remaining<duration+pause)break
+            val availableWeights=available.filter{it.name==ex.equipment && it.quantity>=ex.count}.mapNotNull{it.weightKg}
+            val adjusted=ex.copy(weight=Progression.weight(ex,availableWeights,effort,history))
+            steps.add(WorkoutStep(adjusted,duration,reps))
             steps.add(WorkoutStep(Exercise("rest","Pause",Area.FULL,emptySet()),pause,rest=true))
-            remaining-=work+pause
+            remaining-=duration+pause
         }
         if(remaining>0) steps.add(WorkoutStep(Exercise("transition","Lockere Bewegung / Erholung",Area.FULL,emptySet()),remaining,rest=true))
         steps.add(WorkoutStep(Exercise("cool","Cooldown: locker bewegen",Area.FULL,setOf(focus)),cool))

@@ -52,6 +52,8 @@ import java.time.ZoneId
     var discardSaved by remember { mutableStateOf(false) }
     LaunchedEffect(Unit){vm.refreshRecovery()}
     val sessions by vm.sessions.collectAsState()
+    val benchmarks by vm.benchmarks.collectAsState()
+    var form by remember{mutableStateOf(DailyForm.NORMAL)}
     val preferences=LocalContext.current.getSharedPreferences("training_preferences",0)
     var weeklyGoal by remember { mutableIntStateOf(preferences.getInt("weekly_goal",3).coerceIn(1,6)) }
     var raceDate by remember { mutableStateOf(preferences.getString("race_date","").orEmpty()) }
@@ -114,7 +116,7 @@ import java.time.ZoneId
             phase?.let{Text("Wettkampfphase: "+it.label)}
             vm.recovery?.let{snapshot->
                 val baseSuggestion=WeeklyPlanner.suggest(sessions,today,zone,weeklyGoal,snapshot,minutes)
-                val suggestion=phase?.let{RacePlanning.adjust(baseSuggestion,it,snapshot)} ?: baseSuggestion
+                val suggestion=TrainingProfile.suggestion(phase?.let{RacePlanning.adjust(baseSuggestion,it,snapshot)} ?: baseSuggestion,form)
                 ElevatedCard { Column(Modifier.fillMaxWidth().padding(12.dp)){
                     Text("Heute empfohlen: "+suggestion.focus.label+" · "+suggestion.area.label)
                     Text(suggestion.reason,style=MaterialTheme.typography.bodySmall)
@@ -125,7 +127,9 @@ import java.time.ZoneId
             Choices("Fokus",Focus.entries,focus,{focus=it;plan=null}){it.label}
             Choices("Körperbereich",Area.entries,area,{area=it;plan=null}){it.label}
             Choices("Dauer",listOf(15,30,45,60,90),minutes,{minutes=it;plan=null}){"$it min"}
+            Choices("Tagesform",DailyForm.entries,form,{form=it;plan=null}){it.label}
             Choices("Intensität",Effort.entries,effort,{effort=it;plan=null}){it.label}
+            if(form==DailyForm.TIRED)Text("Heute wird die Intensität reduziert; anspruchsvolle Übungen bleiben gesperrt.")
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Checkbox(checked=respectRecovery,onCheckedChange={respectRecovery=it;plan=null})
                 Text("Regeneration berücksichtigen",modifier=Modifier.padding(top=12.dp))
@@ -134,7 +138,7 @@ import java.time.ZoneId
                 val tired=snapshot.mostLoaded.filter{it.readiness<60}
                 if(tired.isNotEmpty()) Text("Heute eher schonen: "+tired.joinToString{it.muscle.label})
             }
-            Button(enabled=!respectRecovery || vm.recovery!=null,onClick={plan=Generator.create(focus,area,minutes,location,effort,equipment,recovery=if(respectRecovery)vm.recovery else null,history=vm.recentSets);error=plan==null}){Text("Training generieren")}
+            Button(enabled=!respectRecovery || vm.recovery!=null,onClick={plan=Generator.create(focus,area,minutes,location,TrainingProfile.effort(effort,form),equipment,recovery=if(respectRecovery)vm.recovery else null,history=vm.recentSets,approved=TrainingProfile.approvals(vm.appContext),form=form,benchmarks=benchmarks);error=plan==null}){Text("Training generieren")}
             if(error && plan==null) Text("Keine passende Übung gefunden. Bitte Fokus, Bereich oder Equipment ändern oder Regeneration wählen.")
             plan?.let { workout ->
                 Text("Vorschau · ${workout.minutes} Minuten",style=MaterialTheme.typography.titleLarge)
@@ -284,7 +288,7 @@ import java.time.ZoneId
             Text("%02d:%02d".format(state.remaining/60,state.remaining%60),style=MaterialTheme.typography.displayLarge)
             if(step.reps!=null)OutlinedTextField(state.reps,{commit(state.copy(reps=it.take(6)))},label={Text("Geschaffte Wiederholungen")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
             if(step.exercise.weight!=null)OutlinedTextField(state.weight,{commit(state.copy(weight=it.take(12)))},label={Text("Gewicht pro Gerät (kg)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-            if(!step.rest && step.exercise.key !in setOf("warm","cool") && step.reps!=null){
+            if(!step.rest && step.exercise.key !in setOf("warm","cool")){
                 Text("Anstrengung (optional, 1–10): "+(state.exertion?.toString() ?: "–"))
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
                     listOf(3,5,7,9,10).forEach{r->FilterChip(state.exertion==r,{commit(state.copy(exertion=r))},label={Text(r.toString())})}

@@ -55,6 +55,21 @@ object MuscleMap {
             Area.FULL->setOf(Muscle.CORE,Muscle.QUADS,Muscle.BACK,Muscle.SHOULDERS)
         }
     }
+    fun loadWeights(exercise:Exercise):Map<Muscle,Double>{
+        val all=forExercise(exercise)
+        val key=exercise.key.substringBefore("_tech_")
+        val primary=when{
+            key in setOf("pushup","diamond","slowpush","kneepush","floorpress","dbfloorone")->setOf(Muscle.CHEST)
+            key in setOf("pullup","chin","row","barrow","kbrow","bandrow")->setOf(Muscle.BACK)
+            key in setOf("hang","activehang","gripper","kbhold","kbcarry","kbfarmer")->setOf(Muscle.GRIP)
+            key in setOf("squat","goblet","kbgoblet","split","reverse_lunge")->setOf(Muscle.QUADS,Muscle.GLUTES)
+            key in setOf("rdl","kbrdl","kbdead","dbrdl","bridge")->setOf(Muscle.HAMSTRINGS,Muscle.GLUTES)
+            key in setOf("plank","deadbug","side_plank")->setOf(Muscle.CORE)
+            key in setOf("rower","run","treadmill","rope","rowsteady")->setOf(Muscle.CARDIO)
+            else->all
+        }
+        return all.associateWith{if(it in primary)1.0 else .55}
+    }
     fun isExplicit(exercise:Exercise)=groups.any{exercise.key.substringBefore("_tech_") in it.second.split(' ')}
 }
 
@@ -81,9 +96,10 @@ object RecoveryEngine {
             val rpe=set.exertion?.coerceIn(1,10) ?: 6
             val work=maxOf((set.repetitions?:0)*3,(set.durationSeconds?:0)).coerceIn(0,180)
             val dose=(work/40.0)*(.06+.02*rpe)
-            for(m in MuscleMap.forExercise(ex)){
-                val decay=(1-hours/m.recoveryHours).coerceIn(0.0,1.0)
-                loads[m]=loads.getValue(m)+dose*decay
+            for((m,factor) in MuscleMap.loadWeights(ex)){
+                val recoveryHours=m.recoveryHours*(if(rpe>=9)1.2 else if(rpe<=4).85 else 1.0)
+                val decay=(1-hours/recoveryHours).coerceIn(0.0,1.0)
+                loads[m]=loads.getValue(m)+dose*decay*factor
             }
         }
         return RecoverySnapshot(Muscle.entries.map{MuscleReadiness(it,loads.getValue(it))})

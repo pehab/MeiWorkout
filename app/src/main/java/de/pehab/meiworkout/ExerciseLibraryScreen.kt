@@ -14,6 +14,8 @@ import de.pehab.meiworkout.data.TrainingLocation
 
 @Composable fun ExerciseLibraryScreen(vm:EquipmentViewModel){
     val equipment by vm.equipment.collectAsState()
+    var approved by remember{mutableStateOf(TrainingProfile.approvals(vm.appContext))}
+    var confirmApproval by remember{mutableStateOf<Exercise?>(null)}
     var query by remember { mutableStateOf("") }
     var animated by remember { mutableStateOf(false) }
     var illustrated by remember { mutableStateOf(false) }
@@ -60,7 +62,11 @@ import de.pehab.meiworkout.data.TrainingLocation
                 Text(ex.area.label+" · "+ex.focuses.joinToString{it.label})
                 Text(ex.equipment?.let{"Equipment: $it (${ex.count} ×)"} ?: "Ohne Equipment")
                 Text(if(ex.outdoor)"Nur Outdoor" else "Indoor oder Outdoor, abhängig vom Equipment")
-                if(ex.advanced)Text("Fortgeschritten – erst nach sicher beherrschter Technik")
+                if(TrainingProfile.requiresApproval(ex)){
+                    Text("Fortgeschritten – erst nach sicher beherrschter Technik")
+                    FilterChip(ex.key in approved,{if(ex.key in approved){TrainingProfile.approve(vm.appContext,ex.key,false);approved=TrainingProfile.approvals(vm.appContext)}else confirmApproval=ex},label={Text(if(ex.key in approved)"Für Planung freigegeben" else "Technik freigeben")})
+                }
+                Text("Muskeln: "+MuscleMap.loadWeights(ex).entries.sortedByDescending{it.value}.joinToString{it.key.label+(if(it.value<1) " (mitwirkend)" else "")})
                 ExerciseIllustration(ex)
                 if(MotionLibrary.resolve(ex.key)!=null) ExerciseMotion(ex.key,controls=true)
                 else Text("Für diese Übung ist noch keine Animation verfügbar.")
@@ -68,4 +74,5 @@ import de.pehab.meiworkout.data.TrainingLocation
             }
         },confirmButton={TextButton(onClick={selected=null}){Text("Schließen")}})
     }
+    confirmApproval?.let{ex->AlertDialog(onDismissRequest={confirmApproval=null},title={Text("Technik selbst bestätigen")},text={Text("Nur freigeben, wenn du ${ex.name} mit dem angegebenen Equipment und Gewicht bereits sicher beherrschst. Die App überprüft deine Technik nicht.")},confirmButton={TextButton(onClick={TrainingProfile.approve(vm.appContext,ex.key,true);approved=TrainingProfile.approvals(vm.appContext);confirmApproval=null}){Text("Freigeben")}},dismissButton={TextButton(onClick={confirmApproval=null}){Text("Abbrechen")}})}
 }

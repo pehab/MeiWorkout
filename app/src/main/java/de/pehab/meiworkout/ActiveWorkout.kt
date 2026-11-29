@@ -20,7 +20,7 @@ object ActiveWorkoutCodec {
         val steps=JSONArray()
         s.plan.steps.forEach{step->
             steps.put(JSONObject().put("key",step.exercise.key).put("seconds",step.seconds)
-                .put("reps",step.reps ?: JSONObject.NULL).put("rest",step.rest))
+                .put("reps",step.reps ?: JSONObject.NULL).put("weight",step.exercise.weight ?: JSONObject.NULL).put("rest",step.rest))
         }
         val results=JSONArray()
         s.results.forEach{r->results.put(JSONObject().put("key",r.exerciseKey).put("set",r.setNumber)
@@ -49,7 +49,9 @@ object ActiveWorkoutCodec {
         val steps=List(arr.length()){i->
             val row=arr.getJSONObject(i)
             val key=row.getString("key")
-            WorkoutStep(known[key] ?: special.getValue(key),row.getInt("seconds").also{require(it in 1..3600)},row.intOrNull("reps"),row.getBoolean("rest"))
+            val exercise=known[key] ?: special.getValue(key)
+            val restored=if(row.has("weight"))exercise.copy(weight=if(row.isNull("weight"))null else row.getDouble("weight"))else exercise
+            WorkoutStep(restored,row.getInt("seconds").also{require(it in 1..3600)},row.intOrNull("reps"),row.getBoolean("rest"))
         }
         val plan=WorkoutPlan(focus,Area.valueOf(o.getString("area")),o.getInt("minutes"),TrainingLocation.valueOf(o.getString("location")),Effort.valueOf(o.getString("effort")),steps)
         val idx=o.getInt("index").also{require(it in 0..steps.size)}
