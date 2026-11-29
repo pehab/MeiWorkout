@@ -54,6 +54,10 @@ data class ExerciseResult(
 @Dao interface SessionDao {
     @Insert suspend fun insert(session: TrainingSession): Long
     @Insert suspend fun insertResult(result: ExerciseResult)
+    @Transaction suspend fun saveCompleted(session: TrainingSession, results: List<ExerciseResult>) {
+        val id = insert(session)
+        results.forEach { insertResult(it.copy(sessionId=id)) }
+    }
     @Query("SELECT * FROM sessions ORDER BY createdAtEpochMs DESC")
     fun observeSessions(): Flow<List<TrainingSession>>
 }

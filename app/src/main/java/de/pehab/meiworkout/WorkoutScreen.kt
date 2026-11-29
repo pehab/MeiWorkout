@@ -1,0 +1,120 @@
+package de.pehab.meiworkout
+
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import de.pehab.meiworkout.data.*
+import kotlinx.coroutines.delay
+import java.text.DateFormat
+import java.util.Date
+
+@Composable private fun <T> Choices(label:String,values:List<T>,selected:T,onSelect:(T)->Unit,text:(T)->String){
+    Text(label,style=MaterialTheme.typography.titleMedium)
+    values.chunked(3).forEach { row ->
+        Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+            row.forEach { value -> FilterChip(selected==value,{onSelect(value)},label={Text(text(value))},modifier=Modifier.weight(1f)) }
+        }
+    }
+}
+@Composable fun WorkoutScreen(vm:EquipmentViewModel,onActive:(Boolean)->Unit){
+    val equipment by vm.equipment.collectAsState()
+    var focus by remember { mutableStateOf(Focus.OCR) }
+    var area by remember { mutableStateOf(Area.FULL) }
+    var minutes by remember { mutableIntStateOf(30) }
+    var location by remember { mutableStateOf(TrainingLocation.INDOOR) }
+    var effort by remember { mutableStateOf(Effort.MEDIUM) }
+    var plan by remember { mutableStateOf<WorkoutPlan?>(null) }
+    var running by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    if(running && plan!=null){
+        RunWorkout(plan!!,vm){running=false;plan=null;onActive(false)}
+    }else{
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Training planen",style=MaterialTheme.typography.headlineMedium)
+            Choices("Ort",listOf(TrainingLocation.INDOOR,TrainingLocation.OUTDOOR),location,{location=it;plan=null}){it.name}
+            Choices("Fokus",Focus.entries,focus,{focus=it;plan=null}){it.label}
+            Choices("Körperbereich",Area.entries,area,{area=it;plan=null}){it.label}
+            Choices("Dauer",listOf(15,30,45,60,90),minutes,{minutes=it;plan=null}){"$it min"}
+            Choices("Intensität",Effort.entries,effort,{effort=it;plan=null}){it.label}
+            Button(onClick={plan=Generator.create(focus,area,minutes,location,effort,equipment);error=plan==null}){Text("Training generieren")}
+            if(error && plan==null) Text("Keine passende Übung gefunden. Bitte Fokus, Bereich oder Equipment ändern.")
+            plan?.let { workout ->
+                Text("Vorschau · ${workout.minutes} Minuten",style=MaterialTheme.typography.titleLarge)
+                workout.steps.filterNot { it.rest }.forEach { Text("${it.exercise.name} · ${it.reps?.let { r -> "$r Wdh. / " } ?: ""}${it.seconds} s") }
+                Button(onClick={running=true;onActive(true)}){Text("Training starten")}
+            }
+        }
+    }
+}
+@Composable private fun RunWorkout(plan:WorkoutPlan,vm:EquipmentViewModel,onFinish:()->Unit){
+    var index by remember { mutableIntStateOf(0) }
+    var started by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var remaining by remember { mutableIntStateOf(plan.steps[0].seconds) }
+    var paused by remember { mutableStateOf(false) }
+    var reps by remember { mutableStateOf(plan.steps[0].reps?.toString().orEmpty()) }
+    var weight by remember { mutableStateOf(plan.steps[0].exercise.weight?.toString().orEmpty()) }
+    val results=remember { mutableStateListOf<ExerciseResult>() }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
+    val step=plan.steps.getOrNull(index)
+    LaunchedEffect(index,paused){
+        if(step!=null && !paused){
+            val deadline=SystemClock.elapsedRealtime()+remaining*1000L
+            while(remaining>0){
+                delay(200)
+                remaining=((deadline-SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0).toInt()
+            }
+        }
+    }
+    fun advance(record:Boolean){
+        if(step==null)return
+        if(record && !step.rest && step.exercise.key !in listOf("warm","cool")){
+            results.add(ExerciseResult(sessionId=0,exerciseKey=step.exercise.key,setNumber=results.count{it.exerciseKey==step.exercise.key}+1,repetitions=reps.toIntOrNull()?.coerceAtLeast(0),durationSeconds=step.seconds-remaining,weightKg=weight.replace(',','.').toDoubleOrNull()?.takeIf{it>=0},exertion=null))
+        }
+        index++
+        plan.steps.getOrNull(index)?.let { remaining=it.seconds;reps=it.reps?.toString().orEmpty();weight=it.exercise.weight?.toString().orEmpty() }
+        paused=false
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        if(step==null){
+            Text("Training beendet",style=MaterialTheme.typography.headlineMedium)
+            Text("${results.size} dokumentierte Sätze")
+            if(error) Text("Speichern fehlgeschlagen. Bitte erneut versuchen.")
+            Button(enabled=!saving,onClick={
+                saving=true
+                val end=System.currentTimeMillis()
+                vm.save(TrainingSession(createdAtEpochMs=started,durationMinutes=((end-started)/60000).toInt().coerceAtLeast(1),focus=plan.focus.label,targetArea=plan.area.label,location=plan.location,finishedAtEpochMs=end),results.toList()){ok->saving=false;error=!ok;if(ok)onFinish()}
+            }){Text("Training speichern")}
+        }else{
+            Text("Schritt ${index+1} / ${plan.steps.size}")
+            LinearProgressIndicator(progress={index.toFloat()/plan.steps.size},modifier=Modifier.fillMaxWidth())
+            Text(step.exercise.name,style=MaterialTheme.typography.headlineMedium)
+            Text(step.exercise.cue)
+            Text("%02d:%02d".format(remaining/60,remaining%60),style=MaterialTheme.typography.displayLarge)
+            if(step.reps!=null) OutlinedTextField(reps,{reps=it},label={Text("Geschaffte Wiederholungen")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+            if(step.exercise.weight!=null) OutlinedTextField(weight,{weight=it},label={Text("Gewicht pro Gerät (kg)")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+            Button(onClick={advance(true)}){Text("Abschließen / Weiter")}
+            OutlinedButton(onClick={paused=!paused}){Text(if(paused)"Fortsetzen" else "Pause")}
+            TextButton(onClick={advance(false)}){Text("Überspringen")}
+            TextButton(onClick={paused=true;confirmExit=true}){Text("Training beenden")}
+        }
+    }
+    if(confirmExit) AlertDialog(onDismissRequest={confirmExit=false},title={Text("Training beenden?")},text={Text("Bisherige Sätze können gespeichert werden.")},confirmButton={TextButton(onClick={confirmExit=false;index=plan.steps.size}){Text("Beenden")}},dismissButton={TextButton(onClick={confirmExit=false}){Text("Fortsetzen")}})
+}
+@Composable fun HistoryScreen(vm:EquipmentViewModel){
+    val sessions by vm.sessions.collectAsState()
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        item { Text("Trainingshistorie",style=MaterialTheme.typography.headlineMedium);Text("${sessions.size} Einheiten · ${sessions.sumOf{it.durationMinutes}} Minuten") }
+        items(sessions,key={it.id}){s-> ElevatedCard { Column(Modifier.fillMaxWidth().padding(12.dp)){Text(s.focus+" · "+s.targetArea);Text("${s.durationMinutes} min · ${s.location.name}");Text(DateFormat.getDateTimeInstance().format(Date(s.createdAtEpochMs))) } } }
+    }
+}

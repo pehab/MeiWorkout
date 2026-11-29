@@ -32,6 +32,13 @@ class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
             if (db.equipment().count() == 0) db.equipment().insertAll(StarterEquipment.create())
         }
     }
+    val sessions = db.sessions().observeSessions().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
+    fun save(session: TrainingSession, results: List<ExerciseResult>, done: (Boolean)->Unit) {
+        viewModelScope.launch {
+            try { db.sessions().saveCompleted(session, results); done(true) }
+            catch (e: Exception) { done(false) }
+        }
+    }
     fun add(name: String, location: TrainingLocation) {
         if (name.isBlank()) return
         viewModelScope.launch {
@@ -58,10 +65,11 @@ class MainActivity : ComponentActivity() {
 @Composable fun MeiWorkoutScreen(vm: EquipmentViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs=listOf("Start","Equipment","Training","Statistik")
+    var workoutActive by remember { mutableStateOf(false) }
     Scaffold(topBar={TopAppBar(title={Text("MeiWorkout")})},
         bottomBar={NavigationBar {
             tabs.forEachIndexed { index,title ->
-                NavigationBarItem(selected=selectedTab==index,onClick={selectedTab=index},
+                NavigationBarItem(selected=selectedTab==index,onClick={if (!workoutActive) selectedTab=index},
                     icon={Text((index+1).toString())},label={Text(title)})
             }
         }}) { padding ->
@@ -69,18 +77,14 @@ class MainActivity : ComponentActivity() {
             when(selectedTab) {
                 0 -> Column(Modifier.padding(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
                     Text("Dein OCR-Training",style=MaterialTheme.typography.headlineMedium)
-                    Text("Equipment und Trainingsorte sind lokal gespeichert. Der adaptive Trainingsgenerator folgt im nächsten Funktionspaket.")
+                    Text("Erstelle dein individuelles OCR-Training.")
+                    Button(onClick={selectedTab=2}) { Text("Training planen") }
+                    UpdatePanel()
                     Button(onClick={selectedTab=1}) { Text("Equipment ansehen") }
                 }
                 1 -> EquipmentScreen(vm)
-                2 -> Column(Modifier.padding(20.dp)) {
-                    Text("Training",style=MaterialTheme.typography.headlineMedium)
-                    Text("Trainingsgenerator in Vorbereitung")
-                }
-                else -> Column(Modifier.padding(20.dp)) {
-                    Text("Statistik",style=MaterialTheme.typography.headlineMedium)
-                    Text("Hier erscheinen später Trainingshistorie und Leistungsentwicklung.")
-                }
+                2 -> WorkoutScreen(vm) { workoutActive = it }
+                else -> HistoryScreen(vm)
             }
         }
     }
