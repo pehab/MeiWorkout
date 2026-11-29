@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.pehab.meiworkout.data.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 import java.time.LocalDate
@@ -338,15 +339,32 @@ import java.time.ZoneId
     val sessions by vm.sessions.collectAsState()
     var showBenchmarks by remember { mutableStateOf(false) }
     var showStats by remember { mutableStateOf(false) }
+    var imported by remember{mutableStateOf<List<ImportedActivity>>(emptyList())}
+    var importStatus by remember{mutableStateOf("")}
+    val importContext=LocalContext.current
+    val importScope=rememberCoroutineScope()
+    val fitPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null)importScope.launch{
+            try{imported=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+                val data=checkNotNull(importContext.contentResolver.openInputStream(uri)).use{input->
+                    val out=java.io.ByteArrayOutputStream();val buf=ByteArray(8192)
+                    while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=20_000_000);out.write(buf,0,n)};out.toByteArray()
+                };FitActivity.decode(data)
+            };importStatus=""}catch(e:Exception){importStatus="FIT-Datei ungültig oder nicht unterstützt."}
+        }
+    }
     LaunchedEffect(Unit){vm.refreshRecovery()}
     if(showBenchmarks){BenchmarkScreen(vm){showBenchmarks=false};return}
     if(showStats){StatisticsScreen(vm){showStats=false};return}
+    if(imported.isNotEmpty())AlertDialog(onDismissRequest={imported=emptyList()},title={Text("Garmin-Aktivitäten importieren?")},text={Text(imported.joinToString("\n"){it.label+" · "+it.seconds/60+" min"})},confirmButton={TextButton(onClick={val pending=imported;imported=emptyList();vm.importActivities(pending){ok->importStatus=if(ok)"Aktivitäten importiert (Duplikate übersprungen)." else "Import fehlgeschlagen."}}){Text("Importieren")}},dismissButton={TextButton(onClick={imported=emptyList()}){Text("Abbrechen")}})
     LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         item {
             Text("Trainingshistorie",style=MaterialTheme.typography.headlineMedium)
             Text("${sessions.size} Einheiten · ${sessions.sumOf{it.durationMinutes}} Minuten")
             Button(onClick={showBenchmarks=true}){Text("Leistungstests und Entwicklung")}
             OutlinedButton(onClick={showStats=true}){Text("Kalender und persönliche Bestleistungen")}
+            OutlinedButton(onClick={fitPicker.launch(arrayOf("application/octet-stream","application/vnd.ant.fit","*/*"))}){Text("Garmin FIT-Aktivität importieren")}
+            if(importStatus.isNotBlank())Text(importStatus)
             val today=LocalDate.now();val zone=ZoneId.systemDefault()
             Text("Letzte 4 Kalenderwochen",style=MaterialTheme.typography.titleMedium)
             (3 downTo 0).forEach{offset->

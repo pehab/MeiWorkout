@@ -24,7 +24,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 object MotionLibrary {
-    private val direct=setOf("curlpress","squat","goblet","pushup","slowpush","kneepush","bridge","plank","deadbug","calf","curl","pike","pullup","chin","hang","dip","split","reverse_lunge","row","barrow","rdl","dbrdl","thruster","dbpress","rower","suitcase","dbfarmer","bandpull","mountain")
+    private val direct=setOf("curlpress","squat","goblet","pushup","slowpush","kneepush","bridge","plank","deadbug","calf","curl","pike","pullup","chin","hang","dip","split","reverse_lunge","row","barrow","rdl","dbrdl","thruster","dbpress","rower","suitcase","dbfarmer","bandpull","mountain","kbswing","kbswingone","kbdead","kbsumo","kbgoblet","kbrow","floorpress","side_plank","bird_dog","wall_sit","jack","march","knee_raise","monkey","rings","cargo","gripper","dbfront","dblateral")
     // Only aliases with comparable movement mechanics; no generic fallback.
     private val aliases=mapOf("negpull" to "pullup","dipnegative" to "dip","activehang" to "hang","dbsplit" to "split","dblunge" to "reverse_lunge","dbcalf" to "calf","rowsteady" to "rower","rowtech" to "rower","dbsuitmarch" to "suitcase")
     fun resolve(key:String):String? {
@@ -227,6 +227,73 @@ object MotionLibrary {
                 val k=point(67f+66f*cycle,115f-9f*cycle)
                 limb(hip,k);limb(k,point(45f+60f*cycle,140f))
             }
+            "kbswing","kbswingone","kbdead","kbsumo"->{
+                val swing=key.startsWith("kbswing")
+                val bend=1f-cycle
+                val hip=point(110f-18f*bend,79f+10f*bend)
+                val shoulder=point(110f+35f*bend,40f+38f*bend)
+                head(shoulder+Offset(5f*unit,-13f*unit));limb(hip,shoulder)
+                val knee=point(125f,112f+5f*bend);limb(hip,knee);limb(knee,point(123f,140f))
+                val hand=if(swing)point(133f+37f*cycle,115f-72f*cycle)else point(125f+15f*bend,85f+40f*bend)
+                limb(shoulder,hand);drawCircle(accent,8f*unit,hand+Offset(0f,9f*unit));drawLine(accent,hand,hand+Offset(0f,9f*unit),3f*unit)
+            }
+            "kbgoblet","wall_sit"->{
+                val c=if(key=="wall_sit")1f else cycle
+                val hip=point(105f-10f*c,79f+30f*c);val shoulder=point(105f,40f+30f*c)
+                head(shoulder+Offset(0f,-13f*unit));limb(hip,shoulder)
+                val knee=point(125f+20f*c,110f);limb(hip,knee);limb(knee,point(145f,140f))
+                val hand=shoulder+Offset(20f*unit,12f*unit);limb(shoulder,hand)
+                if(key=="kbgoblet")drawCircle(accent,9f*unit,hand)else drawLine(accent,point(91f,20f),point(91f,142f),3f*unit)
+            }
+            "kbrow","dbfront","dblateral"->{
+                val shoulder=point(120f,42f);val hip=point(120f,87f)
+                if(key=="kbrow"){
+                    val h=point(100f,82f);val s=point(150f,72f)
+                    head(point(165f,62f));limb(h,s);limb(h,point(118f,111f));limb(point(118f,111f),point(116f,140f))
+                    val elbow=point(148f-24f*cycle,96f-10f*cycle);val hand=elbow+Offset(0f,20f*unit);limb(s,elbow);limb(elbow,hand);drawCircle(accent,7f*unit,hand)
+                }else{
+                    head(point(120f,28f));limb(shoulder,hip)
+                    for(sign in listOf(-1f,1f)){limb(hip,point(120f+sign*15f,140f));val s=point(120f+sign*12f,42f);val hand=if(key=="dblateral")point(120f+sign*(16f+40f*cycle),90f-48f*cycle)else point(132f+sign*5f+35f*cycle,90f-48f*cycle);limb(s,hand);weight(hand)}
+                }
+            }
+            "floorpress"->{
+                head(point(48f,130f));limb(point(65f,130f),point(125f,130f));limb(point(125f,130f),point(154f,100f));limb(point(154f,100f),point(180f,140f))
+                val shoulder=point(75f,128f);val elbow=point(75f+18f*(1-cycle),109f-18f*cycle);val hand=point(75f,88f-19f*cycle);limb(shoulder,elbow);limb(elbow,hand);weight(hand)
+            }
+            "side_plank"->{
+                head(point(165f,69f));limb(point(150f,82f),point(95f,108f));limb(point(95f,108f),point(43f,139f));limb(point(150f,82f),point(150f,139f));limb(point(150f,139f),point(180f,139f));limb(point(150f,82f),point(150f,30f))
+            }
+            "bird_dog"->{
+                val s=point(155f,83f);val h=point(95f,83f);head(point(170f,76f));limb(s,h);limb(s,point(156f,139f));limb(h,point(94f,139f));limb(point(94f,139f),point(70f,139f))
+                limb(s,point(156f+42f*cycle,139f-56f*cycle));limb(h,point(95f-55f*cycle,139f-56f*cycle))
+            }
+            "jack","march"->{
+                val s=point(120f,43f);val h=point(120f,88f);head(point(120f,28f));limb(s,h)
+                for(sign in listOf(-1f,1f)){
+                    if(key=="jack"){limb(point(120f+sign*10f,43f),point(120f+sign*(20f+20f*cycle),85f-65f*cycle));limb(h,point(120f+sign*(12f+30f*cycle),140f))}
+                    else{val c=if(sign>0)cycle else 1f-cycle;val k=point(120f+30f*c,112f-25f*c);limb(h,k);limb(k,point(120f+15f*c,140f-20f*c));limb(s,point(120f-20f*c,76f))}
+                }
+            }
+            "knee_raise","monkey","rings","cargo"->{
+                if(key=="cargo"){for(i in 0..5){drawLine(accent.copy(alpha=.5f),point(60f+i*24f,10f),point(60f+i*24f,140f),unit);drawLine(accent.copy(alpha=.5f),point(60f,10f+i*24f),point(180f,10f+i*24f),unit)}}
+                else drawLine(accent,point(50f,10f),point(190f,10f),3f*unit)
+                val shift=if(key=="monkey" || key=="rings")25f*cycle else 0f
+                val s=point(110f+shift,58f);val h=point(110f+shift,98f);head(point(110f+shift,44f));limb(s,h)
+                for(sign in listOf(-1f,1f)){
+                    val hand=point(110f+shift+sign*27f,if(key=="rings")29f else 15f)
+                    if(key=="rings"){drawLine(accent,point(110f+shift+sign*27f,10f),hand,unit);drawCircle(accent,7f*unit,hand,style=androidx.compose.ui.graphics.drawscope.Stroke(2f*unit))}
+                    limb(s,hand)
+                    val k=point(110f+shift+sign*10f+(if(key=="knee_raise")30f*cycle else 0f),118f-(if(key=="knee_raise")25f*cycle else 0f))
+                    limb(h,k);limb(k,point(k.x/unit-origin.x/unit,139f-(if(key=="knee_raise")20f*cycle else 0f)))
+                }
+            }
+            "gripper"->{
+                val center=point(120f,70f)
+                drawCircle(ink,22f*unit,center)
+                drawLine(accent,point(100f,65f),point(80f+20f*cycle,125f),9f*unit,StrokeCap.Round)
+                drawLine(accent,point(140f,65f),point(160f-20f*cycle,125f),9f*unit,StrokeCap.Round)
+                drawCircle(accent,18f*unit,point(120f,50f),style=androidx.compose.ui.graphics.drawscope.Stroke(4f*unit))
+            }
             else->{
                 val shoulder=point(155f,65f+35f*cycle);val hip=point(95f,92f+23f*cycle)
                 val feet=point(42f,139f);val hand=point(165f,140f)
@@ -255,7 +322,7 @@ object IllustrationLibrary {
     fun resolve(key:String):String? {
         val base=key.substringBefore("_tech_")
         // A static basic pose may explain a tempo variant, but not every altered movement.
-        return MotionLibrary.resolve(key) ?: if(key==base) stillAliases[base] else null
+        return MotionLibrary.resolve(key) ?: MotionLibrary.resolve(base) ?: stillAliases[base]
     }
     fun isReference(key:String)=MotionLibrary.resolve(key)==null && resolve(key)!=null
 }

@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import de.pehab.meiworkout.data.*
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -35,6 +36,12 @@ class EquipmentViewModel(private val db: WorkoutDatabase,val appContext:android.
         viewModelScope.launch {
             try { db.sessions().saveCompleted(session, results); refreshRecovery(); done(true) }
             catch (e: Exception) { done(false) }
+        }
+    }
+    fun importActivities(activities:List<ImportedActivity>,done:(Boolean)->Unit){
+        viewModelScope.launch{
+            try{db.withTransaction{activities.forEach{db.sessions().saveCompleted(it.session(),listOf(it.result()))}};refreshRecovery();done(true)}
+            catch(e:Exception){done(false)}
         }
     }
     val allSets=db.sessions().observeCompletedSets().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())

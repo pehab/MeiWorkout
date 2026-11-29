@@ -88,6 +88,14 @@ object RecoveryEngine {
         val loads=Muscle.entries.associateWith{0.0}.toMutableMap()
         val byKey=Catalog.exercises.associateBy{it.key}
         for(set in history){
+            if(set.exerciseKey.startsWith("external_")){
+                if(set.finishedAtEpochMs<=now){
+                    val hours=(now-set.finishedAtEpochMs)/3600000.0
+                    val muscles=when(set.exerciseKey){"external_run","external_cycle"->setOf(Muscle.CARDIO,Muscle.QUADS,Muscle.GLUTES,Muscle.CALVES);"external_row"->setOf(Muscle.CARDIO,Muscle.BACK,Muscle.QUADS,Muscle.GRIP);"external_swim"->setOf(Muscle.CARDIO,Muscle.BACK,Muscle.SHOULDERS);else->setOf(Muscle.CARDIO,Muscle.CORE,Muscle.QUADS,Muscle.BACK)}
+                    val dose=((set.durationSeconds ?: 0)/3600.0).coerceIn(0.0,1.5)*.65
+                    muscles.forEach{m->loads[m]=loads.getValue(m)+dose*(1-hours/m.recoveryHours).coerceIn(0.0,1.0)}
+                };continue
+            }
             val ex=byKey[set.exerciseKey] ?: continue
             if(set.focus==Focus.RECOVERY.label)continue
             if((set.repetitions?:0)<=0 && (set.durationSeconds?:0)<=0)continue
