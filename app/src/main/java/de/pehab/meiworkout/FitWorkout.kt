@@ -42,7 +42,7 @@ object FitWorkout {
         d.u8(0);d.u8(5);d.u16(255);d.u16(0);d.u32(serial);d.u32(timestamp)
         // Workout (26), sport training (10), number of steps, name, cardio training sub-sport (26).
         d.definition(1,26,Triple(4,1,0),Triple(6,2,0x84),Triple(8,32,7),Triple(11,1,0))
-        d.u8(1);d.u8(10);d.u16(plan.steps.size);d.string("MeiWorkout ${plan.minutes} min",32);d.u8(26)
+        d.u8(1);d.u8(10);d.u16(plan.steps.size);d.string("MeiWorkout ${plan.minutes} min",32);d.u8(if(plan.focus==Focus.STRENGTH)20 else 26)
         // Workout step (27). Duration time 0, open target 2; intensity: active 0, rest 1, warmup 2, cooldown 3.
         d.definition(2,27,Triple(254,2,0x84),Triple(0,48,7),Triple(1,1,0),Triple(2,4,0x86),Triple(3,1,0),Triple(4,4,0x86),Triple(7,1,0),Triple(8,96,7))
         plan.steps.forEachIndexed{index,step->
