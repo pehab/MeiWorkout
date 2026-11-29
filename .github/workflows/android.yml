@@ -26,3 +26,73 @@ jobs:
         with:
           name: MeiWorkout-debug
           path: app/build/outputs/apk/debug/*.apk
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Restore private signing key
+        env:
+          MEIWORKOUT_SIGNING_JSON: ${{ secrets.MEIWORKOUT_SIGNING_JSON }}
+        run: python3 scripts/restore-signing.py
+      - name: Build signed APK
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$VERSION"
+          APK="MeiWorkout-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$SIGNER" verify --verbose "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace it."
+            exit 1
+          fi
+          gh release create "v$VERSION" "$APK" "$APK.sha256" --target "$GITHUB_SHA" --title "MeiWorkout $VERSION" --generate-notes
+
+  verify-signing:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/0.2.0-workouts'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Restore private signing key
+        env:
+          MEIWORKOUT_SIGNING_JSON: ${{ secrets.MEIWORKOUT_SIGNING_JSON }}
+        run: python3 scripts/restore-signing.py
+      - name: Build signed candidate
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Verify signature
+        run: |
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$SIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeiWorkout-signed-candidate
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
