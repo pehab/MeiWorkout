@@ -13,6 +13,12 @@ enum class Muscle(val label:String,val recoveryHours:Int){
 /** Relative training-load estimates, not a physiological recovery measurement. */
 object MuscleMap {
     private val groups=listOf(
+        setOf(Muscle.HAMSTRINGS,Muscle.GLUTES,Muscle.BACK,Muscle.GRIP) to "kbdead kbsumo kbrdl kboffsetdead kbswing kbswingone",
+        setOf(Muscle.QUADS,Muscle.GLUTES,Muscle.CORE) to "kbgoblet kbsplit",
+        setOf(Muscle.BACK,Muscle.BICEPS,Muscle.GRIP) to "kbrow",
+        setOf(Muscle.GLUTES,Muscle.HAMSTRINGS,Muscle.SHOULDERS,Muscle.CORE,Muscle.GRIP) to "kbclean kbcleanpress kbsnatch kbtgu",
+        setOf(Muscle.CORE,Muscle.GRIP) to "kbcarry kbhold kbrack kbgobhold kbmarch kbfarmer",
+        setOf(Muscle.SHOULDERS,Muscle.TRICEPS,Muscle.CORE) to "kbpress kbhalo kbcleanpress",
         setOf(Muscle.CHEST,Muscle.TRICEPS,Muscle.SHOULDERS) to "pushup diamond slowpush kneepush archer hindu wallpush sphinxpush pushrotate fast_push dip dipnegative dipshrug floorpress dbfloorone dbsqueeze bandpress barfloor",
         setOf(Muscle.BACK,Muscle.BICEPS,Muscle.GRIP) to "pullup chin negpull scap_pull row barrow dbgorilla dbrowhold bandrow rings wheels monkey ascending infinite heaven flying cargo ringhold wheelhold monkeyhold cargofoot",
         setOf(Muscle.GRIP,Muscle.SHOULDERS) to "hang activehang hangswitch rotate rotatehold support ringhold wheelhold barhold dbfarmer gripper gripper_150 gripper_200 gripper_250 gripper_300",

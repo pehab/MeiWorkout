@@ -2,6 +2,8 @@ package de.pehab.meiworkout.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 class EquipmentConverters {
@@ -70,15 +72,34 @@ data class CompletedSet(
     fun observeSessions(): Flow<List<TrainingSession>>
 }
 
-@Database(entities=[Equipment::class,TrainingSession::class,ExerciseResult::class],version=1,exportSchema=false)
+@Database(entities=[Equipment::class,TrainingSession::class,ExerciseResult::class],version=2,exportSchema=false)
 @TypeConverters(EquipmentConverters::class)
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun equipment(): EquipmentDao
     abstract fun sessions(): SessionDao
     companion object {
+        private fun insertEquipment(db:SupportSQLiteDatabase,item:Equipment){
+            db.execSQL("INSERT INTO equipment (name,type,location,quantity,weightKg,resistanceLbs) VALUES (?,?,?,?,?,?)",
+                arrayOf<Any?>(item.name,item.type.name,item.location.name,item.quantity,item.weightKg,item.resistanceLbs))
+        }
+        val MIGRATION_1_2 = object:Migration(1,2){
+            override fun migrate(db:SupportSQLiteDatabase){
+                // Preserve a manually added kettlebell, including its chosen location.
+                db.query("SELECT 1 FROM equipment WHERE LOWER(REPLACE(name,' ','')) IN ('kettlebell20kg','20kgkettlebell') LIMIT 1").use { cursor ->
+                    if(!cursor.moveToFirst()) insertEquipment(db,StarterEquipment.kettlebell())
+                }
+            }
+        }
         @Volatile private var instance: WorkoutDatabase? = null
         fun get(context: Context): WorkoutDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext,WorkoutDatabase::class.java,"meiworkout.db")
+                .addMigrations(MIGRATION_1_2)
+                .addCallback(object:RoomDatabase.Callback(){
+                    override fun onCreate(db:SupportSQLiteDatabase){
+                        super.onCreate(db)
+                        StarterEquipment.create().forEach{insertEquipment(db,it)}
+                    }
+                })
                 .build().also { instance = it }
         }
     }

@@ -27,11 +27,6 @@ import kotlinx.coroutines.launch
 
 class EquipmentViewModel(private val db: WorkoutDatabase): ViewModel() {
     val equipment = db.equipment().observeAll().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
-    init {
-        viewModelScope.launch {
-            if (db.equipment().count() == 0) db.equipment().insertAll(StarterEquipment.create())
-        }
-    }
     val sessions = db.sessions().observeSessions().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
     fun save(session: TrainingSession, results: List<ExerciseResult>, done: (Boolean)->Unit) {
         viewModelScope.launch {

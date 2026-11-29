@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 enum class TrainingLocation { INDOOR, OUTDOOR, BOTH }
-enum class EquipmentType { CARDIO, BAR, DUMBBELL, WEIGHT, GRIP, BAND, OBSTACLE, OTHER }
+enum class EquipmentType { CARDIO, BAR, DUMBBELL, KETTLEBELL, WEIGHT, GRIP, BAND, OBSTACLE, OTHER }
 
 @Entity(tableName = "equipment")
 data class Equipment(
@@ -18,7 +18,10 @@ data class Equipment(
 )
 
 object StarterEquipment {
+    const val KETTLEBELL_NAME = "Kettlebell 20 kg"
+    fun kettlebell() = Equipment(name=KETTLEBELL_NAME,type=EquipmentType.KETTLEBELL,location=TrainingLocation.BOTH,weightKg=20.0)
     fun create(): List<Equipment> = listOf(
+        kettlebell(),
         Equipment(name="Rudergerät",type=EquipmentType.CARDIO,location=TrainingLocation.INDOOR),
         Equipment(name="Laufband",type=EquipmentType.CARDIO,location=TrainingLocation.INDOOR),
         Equipment(name="Dip-Stange",type=EquipmentType.BAR,location=TrainingLocation.INDOOR),
