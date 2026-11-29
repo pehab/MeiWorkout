@@ -70,6 +70,8 @@ jobs:
         env:
           MEIWORKOUT_SIGNING_JSON: ${{ secrets.MEIWORKOUT_SIGNING_JSON }}
         run: python3 scripts/restore-signing.py
+      - name: Verify offline exercise artwork
+        run: python3 scripts/verify-artwork.py
       - name: Build signed APK
         run: gradle :app:assembleRelease --no-daemon
       - name: Verify and publish

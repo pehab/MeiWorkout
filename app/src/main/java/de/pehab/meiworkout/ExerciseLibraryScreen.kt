@@ -14,6 +14,8 @@ import de.pehab.meiworkout.data.TrainingLocation
 
 @Composable fun ExerciseLibraryScreen(vm:EquipmentViewModel){
     val equipment by vm.equipment.collectAsState()
+    val artworkInstalled=remember{ExerciseArtwork.installed(vm.appContext)}
+    fun hasPicture(ex:Exercise)=IllustrationLibrary.resolve(ex.key)!=null || (artworkInstalled && ExerciseArtwork.resolve(ex.key)!=null)
     var approved by remember{mutableStateOf(TrainingProfile.approvals(vm.appContext))}
     var confirmApproval by remember{mutableStateOf<Exercise?>(null)}
     var query by remember { mutableStateOf("") }
@@ -28,7 +30,7 @@ import de.pehab.meiworkout.data.TrainingLocation
                 equipment.filter{it.name==ex.equipment && (it.location==loc || it.location==TrainingLocation.BOTH)}.sumOf{it.quantity}>=ex.count
             }
             (query.isBlank() || listOf(ex.name,ex.area.label,ex.equipment.orEmpty()).any{it.contains(query,true)}) &&
-                (!animated || MotionLibrary.resolve(ex.key)!=null) && (!illustrated || IllustrationLibrary.resolve(ex.key)!=null) && (!availableOnly || fits)
+                (!animated || MotionLibrary.resolve(ex.key)!=null) && (!illustrated || hasPicture(ex)) && (!availableOnly || fits)
         }.sortedBy{it.name}
     }
     Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -49,7 +51,7 @@ import de.pehab.meiworkout.data.TrainingLocation
                         Text(ex.name,style=MaterialTheme.typography.titleMedium)
                         Text(ex.area.label+" · "+(ex.equipment ?: "Körpergewicht"),style=MaterialTheme.typography.bodySmall)
                         if(MotionLibrary.resolve(ex.key)!=null)Text("Bewegungsansicht verfügbar",style=MaterialTheme.typography.labelSmall)
-                        else if(IllustrationLibrary.resolve(ex.key)!=null)Text("Referenzbild verfügbar",style=MaterialTheme.typography.labelSmall)
+                        else if(hasPicture(ex))Text("Übungsbild verfügbar",style=MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
