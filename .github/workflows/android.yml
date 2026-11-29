@@ -67,7 +67,7 @@ jobs:
           gh release create "v$VERSION" "$APK" "$APK.sha256" --target "$GITHUB_SHA" --title "MeiWorkout $VERSION" --generate-notes
 
   verify-signing:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/0.2.0-workouts' || github.ref == 'refs/heads/feature/0.3.0-adaptive-training')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/0.2.0-workouts' || github.ref == 'refs/heads/feature/0.3.0-adaptive-training' || github.ref == 'refs/heads/feature/0.4.0-training-experience')
     needs: build
     runs-on: ubuntu-latest
     permissions:

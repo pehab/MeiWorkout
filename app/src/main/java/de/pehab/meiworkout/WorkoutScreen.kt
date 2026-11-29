@@ -112,7 +112,8 @@ import java.time.ZoneId
             plan?.let { workout ->
                 Text("Vorschau · ${workout.minutes} Minuten",style=MaterialTheme.typography.titleLarge)
                 workout.steps.forEachIndexed { i,step ->
-                    if(!step.rest) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    if(!step.rest) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        ExerciseIllustration(step.exercise,thumbnail=true)
                         Text("${step.exercise.name} · ${step.reps?.let { r -> "$r Wdh. / " } ?: ""}${step.seconds} s",modifier=Modifier.weight(1f))
                         if(step.exercise.key !in setOf("warm","cool")) TextButton(onClick={replaceIndex=i}){Text("Tauschen")}
                     }
@@ -200,7 +201,12 @@ import java.time.ZoneId
             LinearProgressIndicator(progress={index.toFloat()/plan.steps.size},modifier=Modifier.fillMaxWidth())
             Text(step.exercise.name,style=MaterialTheme.typography.headlineMedium)
             Text(step.exercise.cue)
+            ExerciseIllustration(step.exercise)
             ExerciseMotion(step.exercise.key)
+            val previous=vm.recentSets.filter{it.exerciseKey==step.exercise.key}.maxByOrNull{it.finishedAtEpochMs}
+            previous?.let{last->
+                Text("Zuletzt: "+listOfNotNull(last.repetitions?.let{"$it Wdh."},last.durationSeconds?.let{"$it s"},last.weightKg?.let{"$it kg"},last.exertion?.let{"Anstrengung $it/10"}).joinToString(" · "),style=MaterialTheme.typography.bodySmall)
+            }
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 FilterChip(selected=sound,onClick={sound=!sound},label={Text("Ton")})
                 FilterChip(selected=autoAdvance,onClick={autoAdvance=!autoAdvance},label={Text("Auto-Wechsel")})

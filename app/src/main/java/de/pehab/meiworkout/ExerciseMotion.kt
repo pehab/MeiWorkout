@@ -12,6 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -38,11 +44,22 @@ object MotionLibrary {
     LaunchedEffect(exerciseKey,playing,slow){
         if(playing) while(true){delay(40);phase=(phase+if(slow) .005f else .01f)%1f}
     }
+    MotionFrame(key,phase,Modifier.fillMaxWidth().height(160.dp))
+    Text("Schematische Bewegungsansicht",style=MaterialTheme.typography.labelSmall)
+    if(controls){
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            FilterChip(selected=!playing,onClick={playing=!playing},label={Text(if(playing)"Anhalten" else "Abspielen")})
+            FilterChip(selected=slow,onClick={slow=!slow},label={Text("Zeitlupe")})
+        }
+        Slider(value=phase,onValueChange={playing=false;phase=it.coerceIn(0f,.999f)})
+    }
+}
+@Composable private fun MotionFrame(key:String,phase:Float,modifier:Modifier){
     val ink=MaterialTheme.colorScheme.onSurface
     val accent=MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(160.dp)){
+    Canvas(modifier){
         val unit=minOf(size.width/240f,size.height/150f)
-        val origin=Offset(size.width/2f-120f*unit,0f)
+        val origin=Offset(size.width/2f-120f*unit,(size.height-150f*unit)/2f)
         fun point(x:Float,y:Float)=origin+Offset(x*unit,y*unit)
         fun limb(a:Offset,b:Offset){drawLine(ink,a,b,5f*unit,StrokeCap.Round)}
         fun weight(p:Offset){drawLine(accent,p-Offset(8f*unit,0f),p+Offset(8f*unit,0f),6f*unit,StrokeCap.Round)}
@@ -221,12 +238,46 @@ object MotionLibrary {
             }
         }
     }
-    Text("Schematische Bewegungsansicht",style=MaterialTheme.typography.labelSmall)
-    if(controls){
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            FilterChip(selected=!playing,onClick={playing=!playing},label={Text(if(playing)"Anhalten" else "Abspielen")})
-            FilterChip(selected=slow,onClick={slow=!slow},label={Text("Zeitlupe")})
+}
+
+/** Static two-pose illustration. The existing motion renderer is reused without a timer.
+ * Only movements with comparable verified mechanics are mapped. */
+object IllustrationLibrary {
+    private val stillAliases=mapOf(
+        "squatpulse" to "squat",
+        "bandbridge" to "bridge","vestbridge" to "bridge",
+        "dbfrontsquat" to "goblet","kbgoblet" to "goblet","kbsplit" to "split",
+        "kbrdl" to "rdl","kbrow" to "row","kbhold" to "suitcase",
+        "dbreversecurl" to "curl","barcurl" to "curl","dbzottman" to "curl",
+        "bandpullhigh" to "bandpull","rowlegs" to "rower",
+        "monkeyhold" to "hang"
+    )
+    fun resolve(key:String):String? {
+        val base=key.substringBefore("_tech_")
+        // A static basic pose may explain a tempo variant, but not every altered movement.
+        return MotionLibrary.resolve(key) ?: if(key==base) stillAliases[base] else null
+    }
+    fun isReference(key:String)=MotionLibrary.resolve(key)==null && resolve(key)!=null
+}
+
+@Composable fun ExerciseIllustration(exercise:Exercise,thumbnail:Boolean=false){
+    val key=IllustrationLibrary.resolve(exercise.key) ?: return
+    val surface=MaterialTheme.colorScheme.surfaceVariant
+    if(thumbnail){
+        MotionFrame(key,0f,Modifier.size(width=88.dp,height=66.dp).background(surface,RoundedCornerShape(8.dp)).semantics{contentDescription="Schematische Vorschau: "+exercise.name})
+    }else{
+        Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                Column(Modifier.weight(1f)){
+                    MotionFrame(key,0f,Modifier.fillMaxWidth().height(112.dp).background(surface,RoundedCornerShape(10.dp)))
+                    Text("Position 1",style=MaterialTheme.typography.labelSmall)
+                }
+                Column(Modifier.weight(1f)){
+                    MotionFrame(key,.5f,Modifier.fillMaxWidth().height(112.dp).background(surface,RoundedCornerShape(10.dp)))
+                    Text("Position 2",style=MaterialTheme.typography.labelSmall)
+                }
+            }
+            Text(if(IllustrationLibrary.isReference(exercise.key))"Referenzbewegung – Equipment und Variante siehe Hinweise." else "Schematische Bewegungsbilder",style=MaterialTheme.typography.labelSmall)
         }
-        Slider(value=phase,onValueChange={playing=false;phase=it.coerceIn(0f,.999f)})
     }
 }
