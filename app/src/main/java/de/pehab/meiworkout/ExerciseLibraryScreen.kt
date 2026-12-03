@@ -15,7 +15,7 @@ import de.pehab.meiworkout.data.TrainingLocation
 @Composable fun ExerciseLibraryScreen(vm:EquipmentViewModel){
     val equipment by vm.equipment.collectAsState()
     val artworkInstalled=remember{ExerciseArtwork.installed(vm.appContext)}
-    fun hasPicture(ex:Exercise)=IllustrationLibrary.resolve(ex.key)!=null || (artworkInstalled && ExerciseArtwork.resolve(ex.key)!=null)
+    fun hasPicture(ex:Exercise)=PoseCoverage.hasFrames(ex.key) || IllustrationLibrary.resolve(ex.key)!=null || (artworkInstalled && ExerciseArtwork.resolve(ex.key)!=null)
     var approved by remember{mutableStateOf(TrainingProfile.approvals(vm.appContext))}
     var confirmApproval by remember{mutableStateOf<Exercise?>(null)}
     var query by remember { mutableStateOf("") }
@@ -72,7 +72,7 @@ import de.pehab.meiworkout.data.TrainingLocation
                 ExerciseIllustration(ex)
                 if(MotionLibrary.resolve(ex.key)!=null) ExerciseMotion(ex.key,controls=true)
                 else Text("Für diese Übung ist noch keine Animation verfügbar.")
-                Text(ex.cue)
+                ExerciseInstruction(ex)
             }
         },confirmButton={TextButton(onClick={selected=null}){Text("Schließen")}})
     }

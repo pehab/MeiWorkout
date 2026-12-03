@@ -328,7 +328,10 @@ object IllustrationLibrary {
 }
 
 @Composable fun ExerciseIllustration(exercise:Exercise,thumbnail:Boolean=false){
-    ArtworkOrFallback(exercise,thumbnail){SchematicIllustration(exercise,thumbnail)}
+    ArtworkOrFallback(exercise,thumbnail){
+        if(PoseCoverage.hasFrames(exercise.key)) PoseGuide(exercise,thumbnail)
+        else SchematicIllustration(exercise,thumbnail)
+    }
 }
 @Composable private fun SchematicIllustration(exercise:Exercise,thumbnail:Boolean){
     val key=IllustrationLibrary.resolve(exercise.key) ?: return

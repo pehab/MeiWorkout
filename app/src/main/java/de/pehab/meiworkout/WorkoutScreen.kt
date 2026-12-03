@@ -202,8 +202,7 @@ import java.time.ZoneId
     val activity=LocalContext.current as? Activity
     val tone=remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
     DisposableEffect(Unit){
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);tone?.release() }
+        onDispose { tone?.release() }
     }
     fun commit(next:ActiveWorkout){
         state=next
@@ -270,7 +269,7 @@ import java.time.ZoneId
             Text("Schritt ${index+1} / ${plan.steps.size}")
             LinearProgressIndicator(progress={index.toFloat()/plan.steps.size},modifier=Modifier.fillMaxWidth())
             Text(step.exercise.name,style=MaterialTheme.typography.headlineMedium)
-            Text(step.exercise.cue)
+            ExerciseInstruction(step.exercise)
             ExerciseIllustration(step.exercise)
             ExerciseMotion(step.exercise.key)
             vm.recentSets.filter{it.exerciseKey==step.exercise.key}.maxByOrNull{it.finishedAtEpochMs}?.let{last->
