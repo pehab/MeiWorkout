@@ -2,17 +2,42 @@ package de.pehab.meiworkout
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 
-data class PoseInstruction(val start:String,val movement:String,val first:String,val second:String)
+data class PoseInstruction(
+    val start: String,
+    val movement: String,
+    val first: String,
+    val second: String
+)
+
+private val poseSequences = mapOf(
+    "row" to listOf("rowThighStart", "rowThighFinish", "rowThighStart"),
+    "manmaker" to listOf("stand", "push", "pushLow", "push", "stand", "deadLow", "manMakerRow", "rack", "squatRack", "rack", "press", "rack"),
+    "squatcalf" to listOf("stand", "squat", "stand", "calf"),
+    "dbsquatcurl" to listOf("carry", "squatWeight", "carry", "curl", "carry")
+)
 object PoseGuideLibrary {
     private val entries=buildMap<String,PoseInstruction>{
+        put("pushup", PoseInstruction("Hände etwa schulterbreit aufsetzen, Beine strecken und Bauch anspannen.", "Brust kontrolliert absenken, Ellbogen schräg nach hinten führen. Den Boden wegdrücken, ohne im Rücken durchzuhängen.", "push", "pushLow"))
+        put("pullup", PoseInstruction("Eine sicher erreichbare Stange im Obergriff umfassen, Arme lang und Rumpf ruhig.", "Ellbogen nach unten ziehen, bis das Kinn über der Stange ist. Langsam bis in den Hang absenken. Nicht mit den Beinen anschwingen.", "hang", "hangTop"))
+        put("hang", PoseInstruction("Eine sicher erreichbare Stange fest umfassen und die Füße kontrolliert abheben.", "Mit gestreckten Armen ruhig hängen und vor Griffverlust kontrolliert absteigen.", "hang", "hang"))
+        put("plank", PoseInstruction("Ellbogen unter den Schultern aufsetzen, Füße auf die Zehen stellen.", "Bauch und Gesäß anspannen, Kopf, Rücken und Beine in einer Linie halten. Weiteratmen und bei absinkendem Becken absetzen.", "forearm", "forearm"))
+        put("squat", PoseInstruction("Etwa schulterbreit stehen, Fußsohlen voll belasten.", "Hüfte und Knie gemeinsam beugen, Knie in Richtung der Zehen führen. Über den ganzen Fuß wieder aufrichten. Fersen am Boden lassen.", "stand", "squat"))
+        put("rower", PoseInstruction("Füße am Gerät fixieren, Griff mit langen Armen halten und mit neutralem Rücken aus der Hüfte leicht nach vorn neigen.", "Erst mit den Beinen abdrücken, dann den Oberkörper leicht aufrichten und zuletzt den Griff zu den unteren Rippen ziehen. Arme lösen, Hüfte nach vorn neigen, dann Knie beugen.", "rowerCatch", "rowerFinish"))
+        put("treadmill", PoseInstruction("Sicherheitsclip befestigen, Band langsam starten und einen sicheren Stand finden.", "Mit vertrautem Tempo gehen oder laufen, nach vorn schauen und mittig auf dem Band bleiben. Vor dem Absteigen das Band stoppen.", "treadA", "treadB"))
+        put("manmaker", PoseInstruction("Zwei Hanteln neben dir abstellen, auf freier Bodenfläche starten.", "1. Hände flach auf den Boden setzen und einen Liegestütz machen. 2. Füße wieder heranholen und aufstehen. 3. Hanteln aufnehmen, Hüfte nach hinten führen und Hanteln zum Rumpf ziehen. 4. Aufrichten, Hanteln zu den Schultern führen, Kniebeuge machen und nach dem Aufrichten über Kopf drücken. Den Ablauf erst ohne Last üben.", "push", "manMakerRow"))
+        put("row", PoseInstruction("In Schrittstellung die freie Hand am eigenen Oberschenkel abstützen. Die Hüfte nach hinten schieben und die Hantel mit langem Arm halten.", "Den Ellbogen dicht am Körper nach hinten Richtung Hüfte ziehen und die Hantel langsam absenken. Oberkörper ruhig halten.", "rowThighStart", "rowThighFinish"))
         for(key in "scapula".split(" "))put(key,PoseInstruction("Vierfüßler oder hoher Stütz, Arme gerade.","Schulterblätter zusammenführen, dann Boden wegdrücken. Ellbogen bleiben gestreckt.","push","push"))
         for(key in "side_lunge cossack".split(" "))put(key,PoseInstruction("Breiter Stand, Zehen leicht nach außen.","Hüfte zu einer Seite nach hinten unten führen; anderes Bein lang lassen. Zur Mitte zurück.","stand","side"))
         for(key in "single_bridge".split(" "))put(key,PoseInstruction("Rückenlage, ein Fuß am Boden, anderes Bein angehoben.","Becken anheben, ohne es zu verdrehen; langsam absenken.","bridgeLow","bridgeSingle"))
@@ -28,8 +53,9 @@ object PoseGuideLibrary {
         for(key in "mobshoulder".split(" "))put(key,PoseInstruction("Aufrecht stehen, Arme locker.","Schultern in kleinen schmerzfreien Kreisen vorwärts und rückwärts bewegen.","stand","shrug"))
         for(key in "mobhip".split(" "))put(key,PoseInstruction("Hüftbreiter Stand, Knie locker.","Becken langsam kreisen lassen, Oberkörper ruhig halten.","stand","stand"))
         for(key in "mobankle calfmob".split(" "))put(key,PoseInstruction("Schrittstellung, vorderer Fuß flach auf Boden.","Knie sanft nach vorn über Fuß führen; Ferse bleibt unten.","lunge","ankle"))
-        for(key in "mobspine thoracic".split(" "))put(key,PoseInstruction("Für Rotation im Sitzen aufrecht sitzen; für Open Book seitlich liegen, Knie anwinkeln.","Brustwirbelsäule langsam drehen, Becken möglichst stabil lassen.","openbookA","openbookB"))
-        for(key in "archer".split(" "))put(key,PoseInstruction("Hoher Stütz, Hände deutlich breiter als Schultern.","Gewicht zu einer Seite verlagern und dort Ellbogen beugen; anderen Arm lang lassen.","push","archer"))
+        put("mobspine", PoseInstruction("Aufrecht sitzen, Füße aufstellen und Arme vor der Brust kreuzen.", "Brustkorb langsam zu einer Seite drehen, Becken ruhig halten. Zur Mitte zurückkehren und die Seite wechseln.", "seatedRotationStart", "seatedRotationEnd"))
+        put("thoracic", PoseInstruction("Seitlich liegen, Knie beugen und aufeinanderlegen. Arme vor der Brust übereinander ausstrecken.", "Oberen Arm im Bogen zur Gegenseite öffnen und mit dem Blick folgen. Beide Knie liegen lassen. Ohne Druck zurückführen und Seiten wechseln.", "openbookA", "openbookB"))
+        for(key in "archer".split(" "))put(key,PoseInstruction("Hoher Stütz, Hände deutlich breiter als Schultern.","Gewicht zu einer Seite verlagern und dort Ellbogen beugen; anderen Arm lang lassen.","archerWide","archer"))
         for(key in "hindu".split(" "))put(key,PoseInstruction("Hüfte hoch im umgekehrten V.","Brust bogenförmig zwischen Händen nach vorn führen, dann kontrolliert zur Ausgangsposition.","pike","cobra"))
         for(key in "commando".split(" "))put(key,PoseInstruction("Unterarmstütz, Rumpf stabil.","Nacheinander auf Hände hochdrücken und wieder auf Unterarme absenken; Führungsarm wechseln.","forearm","push"))
         for(key in "heel".split(" "))put(key,PoseInstruction("Rückenlage, Füße aufgestellt, Schultern leicht angehoben.","Rumpf seitlich beugen und abwechselnd Richtung Ferse greifen.","crunch","heelTap"))
@@ -53,7 +79,7 @@ object PoseGuideLibrary {
         for(key in "dbdead kboffsetdead".split(" "))put(key,PoseInstruction("Gewicht seitlich neben Fuß, stabiler Stand.","Hüfte nach hinten und Knie beugen, Gewicht aufnehmen und aufrichten ohne seitliches Neigen.","deadLow","carry"))
         for(key in "bargood bandgood".split(" "))put(key,PoseInstruction("Stange sicher auf oberem Rücken beziehungsweise Band unter Füßen und über Schultern.","Knie weich, Hüfte nach hinten schieben, neutralen Rücken halten und aufrichten.","goodStand","goodHinge"))
         for(key in "banddead".split(" "))put(key,PoseInstruction("Auf Band stehen und Enden sicher greifen.","Hüfte nach hinten, Band körpernah nach oben ziehen; kontrolliert zurück.","bandHinge","bandStand"))
-        for(key in "bandabduct".split(" "))put(key,PoseInstruction("Band um Beine, mit Hand bei Bedarf abstützen.","Ein Bein seitlich gegen Bandspannung führen; Becken bleibt gerade.","bandStand","abduct"))
+        for(key in "bandabduct".split(" "))put(key,PoseInstruction("Band um Beine, mit Hand bei Bedarf abstützen.","Ein Bein seitlich gegen Bandspannung führen; Becken bleibt gerade.","abductNeutral","abduct"))
         for(key in "bandexternal".split(" "))put(key,PoseInstruction("Ellbogen am Körper, Unterarme vor Bauch, Band gespannt.","Unterarme nach außen drehen, Ellbogen bleiben am Rumpf.","externalA","externalB"))
         for(key in "dipknees dipleg".split(" "))put(key,PoseInstruction("Sicherer Stütz auf Dip-Holmen, Arme gestreckt.","Knie beziehungsweise Beine gemäß Übung kontrolliert anheben, nicht schwingen.","dipSupport","dipKnee"))
         for(key in "treadwalk treadincline".split(" "))put(key,PoseInstruction("Laufband mit Sicherheitsclip, vertraute Geschwindigkeit.","Aufrecht gehen; Steigung nur wenn Gerät dafür geeignet und sicher beherrscht.","treadA","treadB"))
@@ -89,7 +115,7 @@ object PoseGuideLibrary {
         for(key in "lateralstep".split(" "))put(key,PoseInstruction("Stand, Knie weich.","Seitlich einen Schritt setzen und Arme gegengleich bewegen, dann zurück.","stand","side"))
         for(key in "standingcross".split(" "))put(key,PoseInstruction("Aufrecht stehen, Hände locker am Kopf.","Ein Knie Richtung gegenüberliegenden Ellbogen führen; Seite wechseln.","stand","cross"))
         for(key in "dbpullover".split(" "))put(key,PoseInstruction("Rückenlage, Hantel sicher beidhändig über Brust.","Arme leicht gebeugt Richtung Kopf absenken, nur schmerzfreie Schulterbewegung; zurück.","floorPress","pullover"))
-        for(key in "dbkickback".split(" "))put(key,PoseInstruction("Hüfte nach hinten, Oberarm am Rumpf.","Ellbogen strecken, Hantel nach hinten führen, langsam beugen.","rowWeight","kickback"))
+        for(key in "dbkickback".split(" "))put(key,PoseInstruction("Hüfte nach hinten, Oberarm am Rumpf.","Ellbogen strecken, Hantel nach hinten führen, langsam beugen.","kickbackStart","kickback"))
         for(key in "dbwrist".split(" "))put(key,PoseInstruction("Sitz, Unterarm auf Oberschenkel abgestützt.","Handgelenk mit leichter Hantel beugen und strecken; Unterarm ruhig.","wristA","wristB"))
         for(key in "dbrack kbrack".split(" "))put(key,PoseInstruction("Gewicht sicher in Schulter-/Rackposition aufnehmen.","Aufrecht halten, Rippen und Becken stabil; ruhig atmen.","rack","rack"))
         for(key in "dbmarch".split(" "))put(key,PoseInstruction("Hanteln sicher in Rackposition halten.","Knie abwechselnd kontrolliert anheben, Rumpf ruhig.","rack","rackMarch"))
@@ -103,8 +129,9 @@ object PoseGuideLibrary {
         for(key in "barshrug".split(" "))put(key,PoseInstruction("Stange vor Oberschenkeln, Arme lang.","Schultern gerade nach oben heben und langsam senken, nicht kreisen.","barHold","shrug"))
         for(key in "bandpress".split(" "))put(key,PoseInstruction("Loop sicher um oberen Rücken führen und Enden greifen.","Hände kontrolliert nach vorn drücken und zurückführen; Band auf Schäden prüfen.","bandChest","bandPress"))
         for(key in "bandtriceps".split(" "))put(key,PoseInstruction("Band mit Gegenhand sicher fixieren, arbeitenden Oberarm ruhig halten.","Arbeitenden Ellbogen kontrolliert strecken und wieder beugen.","bandTriA","bandTriB"))
-        for(key in "bandfront bandlat".split(" "))put(key,PoseInstruction("Auf Loop stehen, Bandenden sicher halten.","Arme nach vorn beziehungsweise seitlich bis Schulterhöhe anheben; langsam ablassen.","bandStand","bandRaise"))
-        for(key in "bandmarch".split(" "))put(key,PoseInstruction("Loop um Oberschenkel, aufrechter Stand.","Knie abwechselnd gegen Bandspannung heben, Becken stabil halten.","bandStand","march"))
+        put("bandfront", PoseInstruction("Auf dem Loop stehen und beide Enden greifen.", "Arme mit leicht gebeugten Ellbogen nach vorn bis Schulterhöhe heben. Ohne Schwung langsam absenken.", "bandStand", "bandFront"))
+        put("bandlat", PoseInstruction("Auf dem Loop stehen und beide Enden greifen.", "Arme mit leicht gebeugten Ellbogen seitlich bis Schulterhöhe heben. Schultern tief halten und langsam absenken.", "bandStand", "bandLateral"))
+        for(key in "bandmarch".split(" "))put(key,PoseInstruction("Loop um Oberschenkel, aufrechter Stand.","Knie abwechselnd gegen Bandspannung heben, Becken stabil halten.","abductNeutral","bandMarch"))
         for(key in "hangingmarch hangleg".split(" "))put(key,PoseInstruction("Sicherer Hang, Schultern aktiv.","Knie abwechselnd beziehungsweise gestreckte Beine kontrolliert anheben; kein Schwung.","hang","hangKnee"))
         for(key in "cuffleg".split(" "))put(key,PoseInstruction("Sitz, Oberschenkel abgestützt, Manschette sicher schließen.","Unterschenkel langsam strecken und wieder beugen; nur verträgliche Last.","seat","seatExtend"))
         for(key in "cuffcurl".split(" "))put(key,PoseInstruction("Bauchlage, Manschette sicher geschlossen.","Knie langsam beugen und wieder strecken, Hüfte bleibt am Boden.","prone","proneCurl"))
@@ -130,6 +157,37 @@ object PoseGuideLibrary {
 }
 
 private val poses=mapOf(
+    "squatRack" to floatArrayOf(128f, 43f, 123f, 60f, 98f, 99f, 110f, 76f, 121f, 56f, 132f, 76f, 137f, 56f, 138f, 109f, 138f, 140f, 126f, 110f, 126f, 140f),
+    "seatedRotationStart" to floatArrayOf(120f, 25f, 120f, 43f, 120f, 91f, 92f, 69f, 127f, 54f, 148f, 69f, 113f, 54f, 96f, 105f, 96f, 139f, 144f, 105f, 144f, 139f),
+    "seatedRotationEnd" to floatArrayOf(109f, 25f, 117f, 43f, 120f, 91f, 103f, 69f, 121f, 54f, 132f, 69f, 109f, 54f, 96f, 105f, 96f, 139f, 144f, 105f, 144f, 139f),
+    "openbookA" to floatArrayOf(49f, 74f, 65f, 81f, 122f, 81f, 69f, 103f, 72f, 127f, 73f, 103f, 76f, 127f, 130f, 119f, 169f, 119f, 132f, 122f, 171f, 122f),
+    "openbookB" to floatArrayOf(49f, 74f, 65f, 81f, 122f, 81f, 69f, 103f, 72f, 127f, 69f, 55f, 73f, 26f, 130f, 119f, 169f, 119f, 132f, 122f, 171f, 122f),
+    "pushLow" to floatArrayOf(177f, 108f, 161f, 118f, 102f, 126f, 144f, 118f, 165f, 140f, 151f, 121f, 170f, 140f, 72f, 133f, 40f, 140f, 72f, 133f, 43f, 140f),
+    "hangTop" to floatArrayOf(120f, 8f, 120f, 21f, 120f, 67f, 89f, 29f, 93f, 13f, 151f, 29f, 147f, 13f, 111f, 95f, 111f, 118f, 129f, 95f, 129f, 118f),
+    "rowerCatch" to floatArrayOf(153f, 55f, 142f, 73f, 118f, 113f, 158f, 87f, 174f, 103f, 158f, 92f, 174f, 108f, 157f, 92f, 176f, 131f, 160f, 94f, 180f, 132f),
+    "rowerFinish" to floatArrayOf(79f, 52f, 84f, 71f, 99f, 113f, 71f, 94f, 107f, 94f, 75f, 97f, 111f, 97f, 141f, 120f, 176f, 131f, 144f, 124f, 180f, 132f),
+    "manMakerRow" to floatArrayOf(166f, 60f, 151f, 75f, 101f, 88f, 124f, 75f, 136f, 95f, 129f, 81f, 141f, 101f, 111f, 112f, 111f, 140f, 123f, 112f, 123f, 140f),
+    "rowThighStart" to floatArrayOf(169f, 58f, 153f, 73f, 105f, 90f, 145f, 98f, 141f, 122f, 147f, 90f, 133f, 110f, 134f, 113f, 141f, 140f, 85f, 113f, 75f, 140f),
+    "rowThighFinish" to floatArrayOf(169f, 58f, 153f, 73f, 105f, 90f, 124f, 75f, 130f, 99f, 147f, 90f, 133f, 110f, 134f, 113f, 141f, 140f, 85f, 113f, 75f, 140f),
+
+    "plankWide" to floatArrayOf(177f, 76f, 163f, 86f, 103f, 110f, 163f, 112f, 165f, 140f, 168f, 113f, 170f, 140f, 72f, 124f, 40f, 140f, 62f, 107f, 27f, 118f),
+    "kickbackStart" to floatArrayOf(166f, 60f, 151f, 75f, 101f, 88f, 124f, 75f, 124f, 101f, 155f, 104f, 151f, 117f, 111f, 112f, 111f, 140f, 123f, 112f, 123f, 140f),
+    "kickback" to floatArrayOf(166f, 60f, 151f, 75f, 101f, 88f, 124f, 75f, 97f, 77f, 155f, 104f, 151f, 117f, 111f, 112f, 111f, 140f, 123f, 112f, 123f, 140f),
+    "calf" to floatArrayOf(120f, 15f, 120f, 33f, 120f, 78f, 104f, 50f, 102f, 72f, 136f, 50f, 138f, 72f, 111f, 105f, 112f, 133f, 129f, 105f, 130f, 133f),
+    "wallStand" to floatArrayOf(175f, 24f, 185f, 43f, 177f, 89f, 156f, 62f, 154f, 85f, 167f, 63f, 164f, 85f, 157f, 113f, 142f, 134f, 151f, 113f, 136f, 134f),
+    "toes" to floatArrayOf(175f, 24f, 185f, 43f, 177f, 89f, 156f, 62f, 154f, 85f, 167f, 63f, 164f, 85f, 157f, 113f, 142f, 134f, 151f, 113f, 136f, 134f),
+    "archerWide" to floatArrayOf(120f, 62f, 120f, 76f, 120f, 107f, 91f, 97f, 58f, 116f, 149f, 97f, 182f, 116f, 110f, 125f, 94f, 140f, 130f, 125f, 146f, 140f),
+    "archer" to floatArrayOf(78f, 87f, 86f, 101f, 116f, 111f, 68f, 92f, 58f, 116f, 132f, 108f, 182f, 116f, 110f, 125f, 94f, 140f, 130f, 125f, 146f, 140f),
+    "curtsy" to floatArrayOf(120f, 36f, 120f, 54f, 118f, 97f, 106f, 65f, 112f, 49f, 134f, 65f, 128f, 49f, 108f, 111f, 108f, 140f, 131f, 119f, 90f, 140f),
+    "squatWeight" to floatArrayOf(128f, 43f, 123f, 60f, 98f, 99f, 109f, 84f, 108f, 108f, 118f, 86f, 116f, 110f, 138f, 109f, 138f, 140f, 126f, 110f, 126f, 140f),
+    "bandHinge" to floatArrayOf(166f, 54f, 150f, 71f, 105f, 87f, 148f, 94f, 145f, 118f, 157f, 94f, 154f, 118f, 117f, 114f, 120f, 139f, 125f, 115f, 130f, 139f),
+    "bandStand" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 102f, 66f, 103f, 94f, 138f, 66f, 137f, 94f, 111f, 113f, 108f, 140f, 129f, 113f, 132f, 140f),
+    "bandFront" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 148f, 43f, 174f, 42f, 148f, 48f, 174f, 47f, 111f, 113f, 108f, 140f, 129f, 113f, 132f, 140f),
+    "bandLateral" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 93f, 43f, 65f, 43f, 147f, 43f, 175f, 43f, 111f, 113f, 108f, 140f, 129f, 113f, 132f, 140f),
+    "abductNeutral" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 104f, 62f, 104f, 85f, 137f, 63f, 138f, 86f, 109f, 112f, 109f, 140f, 131f, 112f, 131f, 140f),
+    "abduct" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 104f, 62f, 104f, 85f, 137f, 63f, 138f, 86f, 109f, 112f, 109f, 140f, 147f, 105f, 166f, 124f),
+    "bandMarch" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 103f, 63f, 103f, 85f, 137f, 63f, 137f, 85f, 109f, 112f, 109f, 140f, 149f, 86f, 149f, 112f),
+
     "stand" to floatArrayOf(120f,22f,120f,40f,120f,85f,104f,57f,102f,79f,136f,57f,138f,79f,111f,113f,108f,140f,129f,113f,132f,140f),
     "squat" to floatArrayOf(128f,43f,123f,60f,98f,99f,144f,63f,166f,63f,142f,69f,166f,69f,138f,109f,138f,140f,126f,110f,126f,140f),
     "side" to floatArrayOf(100f,40f,105f,58f,98f,91f,88f,75f,107f,81f,124f,75f,107f,81f,65f,112f,65f,140f,142f,119f,180f,140f),
@@ -212,7 +270,16 @@ private val poses=mapOf(
     "treadB" to floatArrayOf(120f,22f,120f,40f,120f,85f,103f,59f,91f,76f,138f,58f,151f,44f,100f,111f,83f,133f,142f,110f,157f,140f)
 )
 object PoseCoverage {
-    fun hasFrames(key:String):Boolean=PoseGuideLibrary.resolve(key)?.let{it.first in poses && it.second in poses} ?: false
+    private fun validFrame(key: String) = poses[key]?.let { frame ->
+        frame.size == 22 && frame.all { it.isFinite() } &&
+            frame.indices.all { frame[it] in 0f..(if (it % 2 == 0) 240f else 150f) }
+    } ?: false
+
+    fun hasFrames(key: String): Boolean = PoseGuideLibrary.resolve(key)?.let {
+        validFrame(it.first) && validFrame(it.second)
+    } ?: false
+
+    fun hasSequence(key: String): Boolean = poseSequences[key]?.all(::validFrame) ?: false
 }
 @Composable fun PoseGuide(exercise:Exercise,thumbnail:Boolean){
     val guide=PoseGuideLibrary.resolve(exercise.key) ?: return
@@ -223,9 +290,39 @@ object PoseCoverage {
             Column(Modifier.weight(1f)){PoseFrame(guide.first,Modifier.fillMaxWidth().height(116.dp));Text("Ausgangsposition",style=MaterialTheme.typography.labelSmall)}
             Column(Modifier.weight(1f)){PoseFrame(guide.second,Modifier.fillMaxWidth().height(116.dp));Text("Bewegungsposition",style=MaterialTheme.typography.labelSmall)}
         }
-        Text("Schematische Orientierung; genaue Variante und Equipment siehe Anleitung.",style=MaterialTheme.typography.labelSmall)
+        Text(
+            if ("_tech_" in exercise.key) "Referenz der Grundübung. Beachte den Variantenhinweis."
+            else "Schematische Bewegungspositionen",
+            style = MaterialTheme.typography.labelSmall
+        )
     }
 }
+@Composable internal fun PosePlayback(key: String) {
+    val frames = poseSequences[key] ?: return
+    if (!PoseCoverage.hasSequence(key)) return
+    var index by remember(key) { mutableIntStateOf(0) }
+    var playing by remember(key) { mutableStateOf(false) }
+    var slow by remember(key) { mutableStateOf(false) }
+    LaunchedEffect(key, playing, slow) {
+        while (playing) {
+            delay(if (slow) 1800L else 900L)
+            index = (index + 1) % frames.size
+        }
+    }
+    PoseFrame(frames[index], Modifier.fillMaxWidth().height(150.dp))
+    Text("Bewegungsphase ${index + 1} von ${frames.size}")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(!playing, { playing = !playing }, label = { Text(if (playing) "Pause" else "Abspielen") })
+        FilterChip(slow, { slow = !slow }, label = { Text("Zeitlupe") })
+    }
+    Slider(
+        value = index.toFloat(),
+        onValueChange = { playing = false; index = it.roundToInt() },
+        valueRange = 0f..frames.lastIndex.toFloat(),
+        steps = frames.size - 2
+    )
+}
+
 @Composable private fun PoseFrame(key:String,modifier:Modifier){
     val p=poses[key] ?: return
     val ink=MaterialTheme.colorScheme.onSurface
@@ -239,10 +336,33 @@ object PoseCoverage {
         drawLine(ink.copy(alpha=.25f),xy(15f,142f),xy(225f,142f),s)
         drawCircle(ink,8*s,at(0));line(1,2)
         listOf(1 to 3,3 to 4,1 to 5,5 to 6,2 to 7,7 to 8,2 to 9,9 to 10).forEach{(a,b)->line(a,b)}
+        if (key in setOf("kickbackStart", "kickback", "rowThighStart", "rowThighFinish")) drawLine(accent, at(4)-Offset(7*s,0f), at(4)+Offset(7*s,0f), 6*s, StrokeCap.Round)
         if(key.startsWith("hang"))drawLine(accent,xy(65f,10f),xy(175f,10f),4*s)
         if(key.startsWith("dip")){drawLine(accent,xy(87f,87f),xy(153f,87f),4*s);drawLine(accent,xy(87f,87f),xy(87f,142f),3*s);drawLine(accent,xy(153f,87f),xy(153f,142f),3*s)}
-        if(key.startsWith("wall"))drawLine(accent,xy(194f,15f),xy(194f,142f),3*s)
+        if (key in setOf("wallStand", "toes")) {
+            drawLine(accent, xy(190f, 15f), xy(190f, 142f), 3*s)
+            val toeHeight = if (key == "toes") 128f else 140f
+            drawLine(ink, xy(145f, 140f), xy(121f, toeHeight), 5*s, StrokeCap.Round)
+        } else if (key.startsWith("wall")) {
+            drawLine(accent, xy(194f, 15f), xy(194f, 142f), 3*s)
+        }
+        if (key in setOf("calf", "wallStand", "toes")) {
+            val footEnd = if (key == "calf") xy(142f, 140f) else xy(145f, 140f)
+            drawLine(ink, at(10), footEnd, 5*s, StrokeCap.Round)
+        }
+        if (key in setOf("bandHinge", "bandStand", "bandFront", "bandLateral")) {
+            drawLine(accent, at(4), at(8), 2*s)
+            drawLine(accent, at(6), at(10), 2*s)
+        }
+        if (key in setOf("abductNeutral", "abduct", "bandMarch")) {
+            drawLine(accent, (at(7)+at(2))/2f, (at(9)+at(2))/2f, 4*s)
+        }
+        if (key.startsWith("rower")) {
+            drawLine(accent, xy(63f, 130f), xy(178f, 130f), 3*s)
+            drawLine(accent, xy(174f, 134f), xy(186f, 116f), 4*s)
+            drawLine(accent, at(2)+Offset(-10*s,6*s), at(2)+Offset(10*s,6*s), 5*s)
+        }
         if(key.startsWith("tread")){drawLine(accent,xy(55f,142f),xy(190f,142f),6*s);drawLine(accent,xy(190f,142f),xy(186f,65f),4*s)}
-        if(key in setOf("carry","rack","press","hingeWeight","rowWeight","deadLow","curl","floorPress","floorTriceps","pullover","lungeRack","lungeWeight","rackMarch","barHold")){for(i in listOf(4,6))drawLine(accent,at(i)-Offset(7*s,0f),at(i)+Offset(7*s,0f),6*s,StrokeCap.Round)}
+        if(key in setOf("carry","rack","press","hingeWeight","rowWeight","deadLow","curl","floorPress","floorTriceps","pullover","lungeRack","lungeWeight","rackMarch","barHold","squatWeight","squatRack","manMakerRow")){for(i in listOf(4,6))drawLine(accent,at(i)-Offset(7*s,0f),at(i)+Offset(7*s,0f),6*s,StrokeCap.Round)}
     }
 }

@@ -80,6 +80,7 @@ import java.time.ZoneId
         }
         exportPlan=null
     }
+    var previewHelp by remember { mutableStateOf<Exercise?>(null) }
     var replaceIndex by remember { mutableStateOf<Int?>(null) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -147,7 +148,10 @@ import java.time.ZoneId
                     if(!step.rest) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         ExerciseIllustration(step.exercise,thumbnail=true)
                         Text("${step.exercise.name} · ${step.reps?.let { r -> "$r Wdh. / " } ?: ""}${step.seconds} s",modifier=Modifier.weight(1f))
-                        if(step.exercise.key !in setOf("warm","cool")) TextButton(onClick={replaceIndex=i}){Text("Tauschen")}
+                        Column {
+                            TextButton(onClick={previewHelp=step.exercise}){Text("Anleitung")}
+                            if(step.exercise.key !in setOf("warm","cool")) TextButton(onClick={replaceIndex=i}){Text("Tauschen")}
+                        }
                     }
                 }
                 Button(enabled=saved==null && !corrupt,onClick={val initial=ActiveWorkout(workout,System.currentTimeMillis(),respectRecovery=respectRecovery);if(store.save(initial)){resume=initial;restoring=false;running=true;onActive(true)}else error=true}){Text("Training starten")}
@@ -158,6 +162,7 @@ import java.time.ZoneId
             }
         }
     }
+    previewHelp?.let { ExerciseHelpDialog(it) { previewHelp = null } }
     val selected=replaceIndex
     val current=plan
     if(selected!=null && current!=null){
@@ -179,6 +184,7 @@ import java.time.ZoneId
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var checkpointError by remember { mutableStateOf(false) }
+    var trainingHelp by remember { mutableStateOf<Exercise?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     var swapping by remember { mutableStateOf(false) }
     var timerRevision by remember { mutableIntStateOf(0) }
@@ -269,9 +275,7 @@ import java.time.ZoneId
             Text("Schritt ${index+1} / ${plan.steps.size}")
             LinearProgressIndicator(progress={index.toFloat()/plan.steps.size},modifier=Modifier.fillMaxWidth())
             Text(step.exercise.name,style=MaterialTheme.typography.headlineMedium)
-            ExerciseInstruction(step.exercise)
-            ExerciseIllustration(step.exercise)
-            ExerciseMotion(step.exercise.key)
+            TextButton(onClick = { trainingHelp = step.exercise }) { Text("Anleitung") }
             vm.recentSets.filter{it.exerciseKey==step.exercise.key}.maxByOrNull{it.finishedAtEpochMs}?.let{last->
                 Text("Zuletzt: "+listOfNotNull(last.repetitions?.let{"$it Wdh."},last.durationSeconds?.let{"$it s"},last.weightKg?.let{"$it kg"},last.exertion?.let{"Anstrengung $it/10"}).joinToString(" · "))
             }
@@ -330,6 +334,7 @@ import java.time.ZoneId
             }
         },confirmButton={TextButton(onClick={swapping=false}){Text("Schließen")}})
     }
+    trainingHelp?.let { ExerciseHelpDialog(it) { trainingHelp = null } }
     if(confirmExit)AlertDialog(onDismissRequest={confirmExit=false},title={Text("Training beenden?")},text={Text("Bisherige Sätze können gespeichert werden.")},
         confirmButton={TextButton(onClick={confirmExit=false;commit(state.copy(index=plan.steps.size))}){Text("Beenden")}},
         dismissButton={TextButton(onClick={confirmExit=false}){Text("Zurück (pausiert)")}})

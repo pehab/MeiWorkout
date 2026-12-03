@@ -12,6 +12,31 @@ enum class Benchmark(val title:String,val unit:String,val protocol:String,val eq
     SQUAT("Kniebeugen in 60 Sekunden","Wdh.","Nach Aufwärmen kontrollierte Kniebeugen in 60 Sekunden zählen.",null,150.0,true),
     ROW("Rudern in 6 Minuten","m","Nach Aufwärmen sechs Minuten bei gleichmäßigem, gut verträglichem Tempo rudern. Distanz am Gerät ablesen.","Rudergerät",3000.0,false),
     RUN("Laufband in 6 Minuten","m","Nach Aufwärmen sechs Minuten bei gleichmäßigem, gut verträglichem Tempo laufen oder gehen; Sicherheitsclip nutzen.","Laufband",3000.0,false);
+    val exercise: Exercise
+        get() {
+            val key = when (this) {
+                PUSH -> "pushup"
+                PULL -> "pullup"
+                HANG -> "hang"
+                PLANK -> "plank"
+                SQUAT -> "squat"
+                ROW -> "rower"
+                RUN -> "treadmill"
+            }
+            return Catalog.exercises.first { it.key == key }
+        }
+
+    val measurementRule: String
+        get() = when (this) {
+            PUSH -> "Zähle vollständige Wiederholungen in 60 Sekunden. Aus dem hohen Stütz die Brust knapp über den Boden absenken und die Arme wieder strecken."
+            PULL -> "Zähle vollständige Wiederholungen. Aus dem ruhigen Hang ohne Beinschwung ziehen, bis das Kinn über der Stange ist, dann kontrolliert in den Hang zurück."
+            HANG -> "Miss die Haltedauer in Sekunden ab dem Abheben beider Füße. Stoppe vor dem Abrutschen und setze die Füße kontrolliert ab."
+            PLANK -> "Miss die Haltedauer in Sekunden ab Erreichen der geraden Körperlinie. Stoppe, sobald du die Position nicht mehr halten kannst."
+            SQUAT -> "Zähle vollständige Wiederholungen in 60 Sekunden. In eine kontrollierbare Tiefe beugen und jedes Mal ganz aufrichten. Nutze bei Folgetests dieselbe Tiefe."
+            ROW -> "Lies nach sechs Minuten die geruderte Distanz in Metern am Gerät ab."
+            RUN -> "Lies nach sechs Minuten die Distanz in Metern am Gerät ab. Multipliziere eine Anzeige in Kilometern mit 1.000."
+        }
+
     fun valid(value:Double)=value.isFinite() && value>=0 && value<=max && (!integral || value%1.0==0.0)
 }
 object Performance {

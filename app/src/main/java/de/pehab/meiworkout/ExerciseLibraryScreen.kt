@@ -30,7 +30,7 @@ import de.pehab.meiworkout.data.TrainingLocation
                 equipment.filter{it.name==ex.equipment && (it.location==loc || it.location==TrainingLocation.BOTH)}.sumOf{it.quantity}>=ex.count
             }
             (query.isBlank() || listOf(ex.name,ex.area.label,ex.equipment.orEmpty()).any{it.contains(query,true)}) &&
-                (!animated || MotionLibrary.resolve(ex.key)!=null) && (!illustrated || hasPicture(ex)) && (!availableOnly || fits)
+                (!animated || (MotionLibrary.resolve(ex.key)!=null || PoseCoverage.hasSequence(ex.key))) && (!illustrated || hasPicture(ex)) && (!availableOnly || fits)
         }.sortedBy{it.name}
     }
     Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -50,7 +50,7 @@ import de.pehab.meiworkout.data.TrainingLocation
                         Column(Modifier.weight(1f)){
                         Text(ex.name,style=MaterialTheme.typography.titleMedium)
                         Text(ex.area.label+" · "+(ex.equipment ?: "Körpergewicht"),style=MaterialTheme.typography.bodySmall)
-                        if(MotionLibrary.resolve(ex.key)!=null)Text("Bewegungsansicht verfügbar",style=MaterialTheme.typography.labelSmall)
+                        if((MotionLibrary.resolve(ex.key)!=null || PoseCoverage.hasSequence(ex.key)))Text("Bewegungsansicht verfügbar",style=MaterialTheme.typography.labelSmall)
                         else if(hasPicture(ex))Text("Übungsbild verfügbar",style=MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -69,10 +69,7 @@ import de.pehab.meiworkout.data.TrainingLocation
                     FilterChip(ex.key in approved,{if(ex.key in approved){TrainingProfile.approve(vm.appContext,ex.key,false);approved=TrainingProfile.approvals(vm.appContext)}else confirmApproval=ex},label={Text(if(ex.key in approved)"Für Planung freigegeben" else "Technik freigeben")})
                 }
                 Text("Muskeln: "+MuscleMap.loadWeights(ex).entries.sortedByDescending{it.value}.joinToString{it.key.label+(if(it.value<1) " (mitwirkend)" else "")})
-                ExerciseIllustration(ex)
-                if(MotionLibrary.resolve(ex.key)!=null) ExerciseMotion(ex.key,controls=true)
-                else Text("Für diese Übung ist noch keine Animation verfügbar.")
-                ExerciseInstruction(ex)
+                ExerciseHelp(ex)
             }
         },confirmButton={TextButton(onClick={selected=null}){Text("Schließen")}})
     }
