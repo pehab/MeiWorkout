@@ -22,6 +22,14 @@ data class PoseInstruction(
 )
 
 private val poseSequences = mapOf(
+    "heaven" to listOf("ladder1", "ladder2", "ladder3"),
+    "flying" to listOf("fly1", "fly2", "fly3"),
+    "dbsnatch" to listOf("lift1", "lift2", "lift3", "lift4"),
+    "kbclean" to listOf("bell1", "bell2", "bell3"),
+    "kbcleanpress" to listOf("bell1", "bell2", "bell3", "bell4", "bell3"),
+    "kbsnatch" to listOf("bell1", "bell2", "bell5", "bell4", "bell3"),
+    "kbtgu" to listOf("get1", "get2", "get3", "get4", "get5", "get6", "get7"),
+
     "row" to listOf("rowThighStart", "rowThighFinish", "rowThighStart"),
     "manmaker" to listOf("stand", "push", "pushLow", "push", "stand", "deadLow", "manMakerRow", "rack", "squatRack", "rack", "press", "rack"),
     "dbclean" to listOf("deadLow", "carry", "squatRack", "rack", "press", "rack", "carry"),
@@ -33,6 +41,42 @@ private val poseSequences = mapOf(
 )
 object PoseGuideLibrary {
     private val entries=buildMap<String,PoseInstruction>{
+        put("heaven", PoseInstruction(
+            "An einer niedrigen, beaufsichtigten Trainingsstation mit geeigneter Matte starten. Die lose Stange im Obergriff fassen und prüfen, dass beide Enden in derselben Raststufe aufliegen.",
+            "1. Aus dem Hang Zug und Körperspannung aufbauen. 2. Die Stange mit beiden Händen gleichzeitig aus den Auflagen heben und waagerecht zur nächsten Stufe führen. 3. Beide Enden vollständig auflegen, bevor du wieder in den Hang gehst. Zunächst einzelne Stufen in niedriger Höhe üben.",
+            "ladder1", "ladder3"
+        ))
+        put("flying", PoseInstruction(
+            "An zwei niedrigen, fest montierten Querstreben mit geeigneter Matte und Betreuung üben. Den nächsten Griff und den Abstieg vor dem Start prüfen.",
+            "1. Mit beiden Händen an der ersten Stange hängen und einen kontrollierten Schwung aufbauen. 2. Auf dem Vorschwung die erste Stange loslassen und beide Hände zur Zielstange führen. 3. Die Zielstange sicher fassen und den Schwung auffangen. Mit kurzem Abstand beginnen und bei unsicherer Reichweite absteigen.",
+            "fly1", "fly3"
+        ))
+        put("dbsnatch", PoseInstruction(
+            "Eine leichte Kurzhantel zwischen den Füßen greifen. Hüfte nach hinten führen, Knie beugen und Rücken neutral halten.",
+            "1. Beine und Hüfte zügig strecken und die Hantel körpernah nach oben führen. 2. Unter die Hantel kommen und sie mit gestrecktem Arm und leicht gebeugten Knien stabil über der Schulter aufnehmen. 3. Aufrichten. Über die Schulter kontrolliert absenken und neu ansetzen.",
+            "lift1", "lift4"
+        ))
+        put("kbclean", PoseInstruction(
+            "Eine leichte Kettlebell einhändig greifen. Hüfte nach hinten schieben und den freien Arm zum Ausbalancieren nutzen.",
+            "1. Kettlebell eng zwischen die Beine zurückführen. 2. Hüfte strecken, Ellbogen nah am Rumpf halten und die Hand durch den Griff führen. 3. Die Kugel leise am Unterarm in der Rackposition aufnehmen. Handgelenk gerade halten, dann kontrolliert in den Rückschwung zurückführen.",
+            "bell1", "bell3"
+        ))
+        put("kbcleanpress", PoseInstruction(
+            "Mit einer leichten Kettlebell und stabilem Stand beginnen. Clean und Überkopfdrücken zuerst einzeln beherrschen.",
+            "1. Die Kugel aus dem Hüftschwung eng in die Rackposition führen. 2. Gesäß und Bauch anspannen und die Kugel ohne Beinschwung über die Schulter drücken. 3. Zur Rackposition zurückführen und kontrolliert absetzen. Die Rippen beim Drücken unten lassen.",
+            "bell1", "bell3"
+        ))
+        put("kbsnatch", PoseInstruction(
+            "Eine leichte Kettlebell mit einer Hand greifen und in einen kontrollierten Rückschwung bringen. Erst üben, wenn der einarmige Swing sicher sitzt.",
+            "1. Hüfte zügig strecken und die Kugel körpernah steigen lassen. 2. Die Hand durch den Griff führen, bevor die Kugel umschlägt. 3. Mit geradem Handgelenk und gestrecktem Arm über der Schulter stabilisieren. Über die Rackposition absenken und kontrolliert absetzen.",
+            "bell1", "bell3"
+        ))
+        put("kbtgu", PoseInstruction(
+            "Für die ersten Durchgänge ohne Last üben. Für die rechte Seite in Rückenlage das rechte Knie beugen, den rechten Fuß aufstellen und den rechten Arm senkrecht halten. Linken Arm und linkes Bein schräg auslegen.",
+            "1. Über den linken Ellbogen auf die linke Hand aufrichten. 2. Hüfte anheben und das linke Bein unter dem Körper bis in den Kniestand durchziehen. 3. Oberkörper aufrichten, Fußstellung ausrichten und aus dem Halbkniestand aufstehen. 4. Dieselben Positionen rückwärts durchlaufen und die Seite wechseln. Arm über der Schulter halten und jede Position kurz stabilisieren.",
+            "get1", "get7"
+        ))
+
         put("pushup", PoseInstruction("Hände etwa schulterbreit aufsetzen, Beine strecken und Bauch anspannen.", "Brust kontrolliert absenken, Ellbogen schräg nach hinten führen. Den Boden wegdrücken, ohne im Rücken durchzuhängen.", "push", "pushLow"))
         put("pullup", PoseInstruction("Eine sicher erreichbare Stange im Obergriff umfassen, Arme lang und Rumpf ruhig.", "Ellbogen nach unten ziehen, bis das Kinn über der Stange ist. Langsam bis in den Hang absenken. Nicht mit den Beinen anschwingen.", "hang", "hangTop"))
         put("hang", PoseInstruction("Eine sicher erreichbare Stange fest umfassen und die Füße kontrolliert abheben.", "Mit gestreckten Armen ruhig hängen und vor Griffverlust kontrolliert absteigen.", "hang", "hang"))
@@ -176,6 +220,29 @@ object PoseGuideLibrary {
 }
 
 private val poses=buildMap { putAll(mapOf(
+    "ladder1" to floatArrayOf(120f, 62f, 120f, 79f, 120f, 115f, 100f, 48f, 94f, 34f, 140f, 48f, 146f, 34f, 107f, 131f, 96f, 127f, 133f, 131f, 144f, 127f),
+    "ladder2" to floatArrayOf(120f, 48f, 120f, 65f, 120f, 104f, 94f, 52f, 94f, 22f, 146f, 52f, 146f, 22f, 102f, 115f, 98f, 127f, 138f, 115f, 142f, 127f),
+    "ladder3" to floatArrayOf(120f, 41f, 120f, 58f, 120f, 96f, 99f, 27f, 94f, 12f, 141f, 27f, 146f, 12f, 106f, 114f, 109f, 132f, 134f, 114f, 131f, 132f),
+    "fly1" to floatArrayOf(66f, 58f, 68f, 72f, 58f, 110f, 64f, 46f, 55f, 22f, 70f, 47f, 61f, 22f, 48f, 122f, 28f, 130f, 53f, 127f, 36f, 139f),
+    "fly2" to floatArrayOf(114f, 57f, 104f, 70f, 76f, 100f, 127f, 56f, 151f, 43f, 130f, 61f, 154f, 48f, 57f, 117f, 38f, 127f, 63f, 123f, 44f, 135f),
+    "fly3" to floatArrayOf(173f, 58f, 170f, 73f, 150f, 111f, 176f, 48f, 184f, 22f, 181f, 48f, 190f, 22f, 133f, 122f, 117f, 132f, 141f, 129f, 126f, 139f),
+    "lift1" to floatArrayOf(151f, 58f, 136f, 67f, 98f, 95f, 128f, 92f, 120f, 131f, 153f, 83f, 159f, 104f, 129f, 112f, 135f, 140f, 120f, 115f, 124f, 140f),
+    "lift2" to floatArrayOf(120f, 23f, 120f, 42f, 120f, 85f, 105f, 57f, 124f, 64f, 143f, 63f, 152f, 80f, 110f, 114f, 111f, 140f, 131f, 113f, 132f, 140f),
+    "lift3" to floatArrayOf(120f, 32f, 120f, 48f, 113f, 94f, 106f, 27f, 107f, 10f, 144f, 59f, 157f, 70f, 101f, 116f, 104f, 140f, 136f, 113f, 137f, 140f),
+    "lift4" to floatArrayOf(120f, 25f, 120f, 43f, 120f, 87f, 107f, 25f, 107f, 8f, 138f, 64f, 148f, 80f, 108f, 113f, 108f, 140f, 132f, 113f, 132f, 140f),
+    "bell1" to floatArrayOf(151f, 55f, 136f, 65f, 94f, 91f, 115f, 90f, 96f, 106f, 151f, 81f, 168f, 86f, 121f, 110f, 129f, 140f, 112f, 114f, 119f, 140f),
+    "bell2" to floatArrayOf(120f, 23f, 120f, 42f, 120f, 86f, 108f, 64f, 124f, 69f, 141f, 62f, 156f, 75f, 108f, 114f, 109f, 140f, 133f, 113f, 133f, 140f),
+    "bell3" to floatArrayOf(120f, 23f, 120f, 42f, 120f, 86f, 109f, 68f, 111f, 49f, 138f, 63f, 148f, 80f, 108f, 114f, 109f, 140f, 133f, 114f, 133f, 140f),
+    "bell4" to floatArrayOf(120f, 25f, 120f, 43f, 120f, 87f, 107f, 26f, 107f, 10f, 138f, 64f, 148f, 80f, 108f, 113f, 108f, 140f, 132f, 113f, 132f, 140f),
+    "bell5" to floatArrayOf(120f, 24f, 120f, 42f, 120f, 87f, 103f, 37f, 101f, 18f, 138f, 63f, 148f, 78f, 108f, 113f, 108f, 140f, 132f, 113f, 132f, 140f),
+    "get1" to floatArrayOf(59f, 124f, 74f, 133f, 119f, 134f, 77f, 105f, 77f, 78f, 89f, 139f, 65f, 140f, 147f, 104f, 167f, 140f, 151f, 135f, 190f, 139f),
+    "get2" to floatArrayOf(72f, 103f, 82f, 116f, 125f, 135f, 83f, 88f, 83f, 60f, 66f, 136f, 91f, 140f, 152f, 104f, 171f, 140f, 153f, 135f, 190f, 140f),
+    "get3" to floatArrayOf(85f, 82f, 96f, 98f, 124f, 134f, 97f, 71f, 96f, 44f, 81f, 117f, 74f, 140f, 153f, 105f, 174f, 140f, 152f, 136f, 191f, 140f),
+    "get4" to floatArrayOf(93f, 70f, 104f, 86f, 128f, 108f, 103f, 61f, 101f, 36f, 91f, 114f, 83f, 140f, 155f, 106f, 175f, 140f, 105f, 137f, 82f, 136f),
+    "get5" to floatArrayOf(113f, 54f, 119f, 71f, 131f, 107f, 119f, 45f, 118f, 20f, 101f, 96f, 83f, 140f, 159f, 104f, 173f, 140f, 118f, 139f, 97f, 139f),
+    "get6" to floatArrayOf(130f, 51f, 130f, 69f, 132f, 106f, 130f, 45f, 130f, 19f, 114f, 90f, 109f, 109f, 162f, 108f, 173f, 140f, 115f, 139f, 91f, 139f),
+    "get7" to floatArrayOf(130f, 29f, 130f, 47f, 132f, 90f, 129f, 29f, 129f, 9f, 114f, 65f, 108f, 81f, 122f, 115f, 120f, 140f, 145f, 115f, 150f, 140f),
+
     "swingDbBack" to floatArrayOf(163f, 60f, 147f, 76f, 100f, 90f, 129f, 96f, 97f, 109f, 133f, 101f, 101f, 112f, 119f, 111f, 119f, 140f, 125f, 114f, 125f, 140f),
     "swingDbFront" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 145f, 44f, 170f, 45f, 145f, 48f, 170f, 49f, 111f, 113f, 108f, 140f, 129f, 113f, 132f, 140f),
     "hangCleanLoad" to floatArrayOf(147f, 35f, 135f, 52f, 106f, 89f, 131f, 79f, 128f, 105f, 139f, 80f, 138f, 108f, 118f, 112f, 119f, 140f, 125f, 113f, 126f, 140f),
@@ -403,6 +470,30 @@ object PoseCoverage {
         drawLine(ink.copy(alpha=.25f),xy(15f,142f),xy(225f,142f),s)
         drawCircle(ink,8*s,at(0));line(1,2)
         listOf(1 to 3,3 to 4,1 to 5,5 to 6,2 to 7,7 to 8,2 to 9,9 to 10).forEach{(a,b)->line(a,b)}
+        if (key.startsWith("ladder")) {
+            for (rail in listOf(76f, 164f)) {
+                drawLine(accent, xy(rail, 6f), xy(rail, 140f), 3*s)
+                for (height in listOf(12f, 34f, 56f, 78f)) {
+                    val inner = if (rail < 120f) rail+8f else rail-8f
+                    drawLine(accent, xy(rail, height), xy(inner, height), 3*s)
+                }
+            }
+            drawLine(ink, Offset(xy(77f, 0f).x, at(4).y), Offset(xy(163f, 0f).x, at(6).y), 4*s)
+        }
+        if (key.startsWith("fly")) {
+            drawLine(accent, xy(33f, 22f), xy(84f, 22f), 4*s)
+            drawLine(accent, xy(160f, 22f), xy(211f, 22f), 4*s)
+        }
+        if (key.startsWith("lift")) {
+            drawLine(accent, at(4)-Offset(8*s, 0f), at(4)+Offset(8*s, 0f), 6*s, StrokeCap.Round)
+        }
+        if (key.startsWith("bell") || key.startsWith("get")) {
+            val handle = at(4)
+            val hangs = key in setOf("bell1", "bell2")
+            val body = handle + Offset(if (hangs) 0f else -7*s, if (hangs) 10*s else 5*s)
+            drawLine(accent, handle, body, 3*s)
+            drawCircle(accent, 6*s, body)
+        }
         if (key.startsWith("wrist")) {
             val hand = at(4) + Offset(10*s, if (key.endsWith("A")) 6*s else -8*s)
             drawLine(ink, at(4), hand, 4*s, StrokeCap.Round)

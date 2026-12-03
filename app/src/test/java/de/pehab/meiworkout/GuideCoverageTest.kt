@@ -1,6 +1,5 @@
 package de.pehab.meiworkout
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,8 +40,11 @@ class GuideCoverageTest {
             (guide?.first != null && guide.first == guide.second && exercise.reps == null) ||
                 base in setOf("hang", "plank", "wall_sit", "side_plank")
         }
-        val openGuides = setOf("heaven", "flying", "dbsnatch", "kbclean", "kbcleanpress", "kbsnatch", "kbtgu")
-        assertEquals(openGuides, missing.map { it.key.substringBefore("_tech_") }.toSet())
+        assertTrue(missing.joinToString { it.key }, missing.isEmpty())
+        for (key in listOf("heaven", "flying", "dbsnatch", "kbclean", "kbcleanpress", "kbsnatch", "kbtgu")) {
+            assertTrue(key, PoseCoverage.hasFrames(key))
+            assertTrue(key, PoseCoverage.hasSequence(key))
+        }
         val variants = catalog.count { "_tech_" in it.key }
         val references = catalog.count {
             (ExerciseArtwork.resolve(it.key) != null && ExerciseArtwork.isReference(it.key)) ||
