@@ -3,6 +3,8 @@ package de.pehab.meiworkout
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -66,8 +68,18 @@ import java.time.Instant
     }
     val parsed=value.replace(',','.').toDoubleOrNull()
     AlertDialog(onDismissRequest={if(!saving)onClose()},title={Text(test.title)},text={
-        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(test.protocol)
+            Text(test.measurementRule)
+            Text("Bei Schmerzen, Schwindel oder Technikverlust abbrechen.")
+            var showHelp by remember { mutableStateOf(false) }
+            TextButton(onClick = { showHelp = !showHelp }) {
+                Text(if (showHelp) "Übungsanleitung ausblenden" else "Übungsanleitung anzeigen")
+            }
+            if (showHelp) ExerciseHelp(test.exercise)
             Text("Stoppuhr: %02d:%02d".format(seconds/60,seconds%60),style=MaterialTheme.typography.titleLarge)
             OutlinedButton(onClick={if(start==0L){seconds=0;start=SystemClock.elapsedRealtime()}else{start=0L;if(test.unit=="s")value=seconds.toString()}}){Text(if(start==0L)"Stoppuhr starten" else "Stopp")}
             OutlinedTextField(value,{value=it},label={Text("Ergebnis (${test.unit})")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),singleLine=true)

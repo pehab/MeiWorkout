@@ -84,6 +84,8 @@ class EquipmentViewModel(private val db: WorkoutDatabase,val appContext:android.
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android only honors this window flag while this activity is visible.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val db = WorkoutDatabase.get(applicationContext)
         setContent {
             val vm: EquipmentViewModel = viewModel(factory=object: ViewModelProvider.Factory {

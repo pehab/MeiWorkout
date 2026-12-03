@@ -14,6 +14,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class StorageDeviceTest {
     private val context=InstrumentationRegistry.getInstrumentation().targetContext
+    @Test fun offlineArtworkDecodes() = runBlocking {
+        for (key in ExerciseArtwork.imageKeys) {
+            assertNotNull(key, ExerciseArtwork.bitmap(context, key))
+        }
+    }
+
     @Test fun checkpointAndBackupRoundTrip(){
         val plan=Generator.create(Focus.STRENGTH,Area.UPPER,15,TrainingLocation.INDOOR,Effort.MEDIUM,StarterEquipment.create())!!
         val s=ActiveWorkout(plan,1234L,index=1,remaining=12,elapsed=3)
