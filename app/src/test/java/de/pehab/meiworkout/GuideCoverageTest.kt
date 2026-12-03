@@ -22,15 +22,21 @@ class GuideCoverageTest {
                 guide.start.isNotBlank() && guide.movement.isNotBlank()
             } == true
         }
+        for (exercise in withInstructions) {
+            assertTrue(exercise.key, PoseCoverage.hasFrames(exercise.key))
+        }
         val withPictures = catalog.filter {
             ExerciseArtwork.resolve(it.key) in ExerciseArtwork.imageKeys ||
-                PoseCoverage.hasFrames(it.key) || IllustrationLibrary.resolve(it.key) != null
+                PoseCoverage.hasVisual(it.key) || IllustrationLibrary.resolve(it.key) != null
         }
-        val withMotion = catalog.filter {
-            it.key !in setOf("hang", "plank") &&
-                (MotionLibrary.resolve(it.key) != null || PoseCoverage.hasSequence(it.key))
-        }
+        val withMotion = catalog.filter { hasExercisePlayback(it.key) }
         val missing = catalog.filter { it !in withInstructions || it !in withPictures }
+        val static = catalog.count { exercise ->
+            val base = exercise.key.substringBefore("_tech_")
+            val guide = PoseGuideLibrary.resolve(exercise.key)
+            (guide != null && guide.first == guide.second && exercise.reps == null) ||
+                base in setOf("hang", "plank", "wall_sit", "side_plank")
+        }
         val variants = catalog.count { "_tech_" in it.key }
         val references = catalog.count {
             (ExerciseArtwork.resolve(it.key) != null && ExerciseArtwork.isReference(it.key)) ||
@@ -38,7 +44,7 @@ class GuideCoverageTest {
                 ("_tech_" in it.key && PoseCoverage.hasFrames(it.key))
         }
         println("Katalog ${catalog.size}, Grundübungen ${catalog.size - variants}, Varianten $variants")
-        println("Ausformulierte Anleitungen ${withInstructions.size}, Bildzuordnungen ${withPictures.size}, Bewegungsansichten ${withMotion.size}, Referenzen $references")
+        println("Ausformulierte Anleitungen ${withInstructions.size}, Bildzuordnungen ${withPictures.size}, Bewegungsansichten ${withMotion.size}, Haltepositionen $static, Referenzen $references")
         println("Offen (Anleitung oder Bildzuordnung): " + missing.joinToString { "${it.key} (${it.name})" })
     }
 }
