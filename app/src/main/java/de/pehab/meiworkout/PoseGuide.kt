@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 data class PoseInstruction(
     val start: String,
     val movement: String,
-    val first: String,
-    val second: String
+    val first: String? = null,
+    val second: String? = null
 )
 
 private val poseSequences = mapOf(
@@ -44,6 +44,7 @@ object PoseGuideLibrary {
         put("dbclean", PoseInstruction("Zwei Hanteln vor den Füßen bereitstellen. Mit neutralem Rücken über Hüfte und Knie absenken und die Hanteln greifen.", "1. Über Beine und Hüfte aufrichten und die Hanteln eng am Körper führen. 2. Die Hanteln an den Schultern aufnehmen, dabei Knie leicht beugen. 3. Stabil aufrichten und die Hanteln kontrolliert über Kopf drücken. Ohne Hohlkreuz arbeiten und in umgekehrter Reihenfolge absetzen.", "deadLow", "press"))
         put("dbcleanonly", PoseInstruction("Mit zwei Hanteln aufrecht stehen, dann Hüfte leicht nach hinten schieben und Knie leicht beugen. Die Hanteln hängen vor den Oberschenkeln.", "1. Hüfte und Knie zügig strecken. 2. Hanteln dicht am Körper führen und mit weichen Knien an den Schultern aufnehmen. 3. Aufrichten und Hanteln kontrolliert bis zu den Oberschenkeln absenken.", "hangCleanLoad", "rack"))
         put("dbdevil", PoseInstruction("Zwei Hanteln neben einer freien Bodenfläche abstellen.", "1. Hände flach auf den Boden setzen und in den hohen Stütz gehen. 2. Füße wieder heranholen und aufstehen. 3. Hanteln aufnehmen, körpernah zu den Schultern umsetzen und stabil über Kopf drücken. Zurück zu den Schultern führen und kontrolliert absetzen. Hände beim Stütz am Boden lassen.", "push", "press"))
+        put("dbswing", PoseInstruction("Kurzhantel ausschließlich mit sicherem beidhändigem Griff verwenden. Hüftbreit stehen und die Hüfte mit leicht gebeugten Knien nach hinten führen.", "1. Hantel nah zwischen die Oberschenkel führen. 2. Die Hüfte zügig strecken und das Gewicht mit langen Armen nach vorn bis höchstens Schulterhöhe schwingen lassen. 3. Beim Rückweg erst wieder aus der Hüfte beugen, wenn das Gewicht nah am Körper ist. Arme nicht aktiv hochziehen und sicher absetzen.", "swingDbBack", "swingDbFront"))
         put("row", PoseInstruction("In Schrittstellung die freie Hand am eigenen Oberschenkel abstützen. Die Hüfte nach hinten schieben und die Hantel mit langem Arm halten.", "Den Ellbogen dicht am Körper nach hinten Richtung Hüfte ziehen und die Hantel langsam absenken. Oberkörper ruhig halten.", "rowThighStart", "rowThighFinish"))
         for(key in "scapula".split(" "))put(key,PoseInstruction("Vierfüßler oder hoher Stütz, Arme gerade.","Schulterblätter zusammenführen, dann Boden wegdrücken. Ellbogen bleiben gestreckt.","push","push"))
         for(key in "side_lunge cossack".split(" "))put(key,PoseInstruction("Breiter Stand, Zehen leicht nach außen.","Hüfte zu einer Seite nach hinten unten führen; anderes Bein lang lassen. Zur Mitte zurück.","stand","side"))
@@ -157,7 +158,10 @@ object PoseGuideLibrary {
         for(key in "kbsplit".split(" "))put(key,PoseInstruction("Kettlebell sicher vor Brust halten, versetzter Stand.","Beide Knie kontrolliert beugen und aufrichten, Seiten wechseln.","rack","lungeRack"))
         for(key in "kbpress".split(" "))put(key,PoseInstruction("Kettlebell sicher in Rackposition, Handgelenk neutral.","Nur bei beherrschter Technik kontrolliert über Kopf drücken und zurückführen.","rack","press"))
     }
-    fun resolve(key:String)=entries[key.substringBefore("_tech_")]
+    fun resolve(key: String): PoseInstruction? {
+        val base = key.substringBefore("_tech_")
+        return entries[base] ?: AdditionalExerciseInstructions.resolve(base)
+    }
 }
 @Composable fun ExerciseInstruction(exercise:Exercise){
     val guide=PoseGuideLibrary.resolve(exercise.key)
@@ -165,10 +169,15 @@ object PoseGuideLibrary {
         Text("Ausgangsposition: "+guide.start)
         Text("Bewegung: "+guide.movement)
     }
-    if(exercise.cue.isNotBlank())Text(exercise.cue)
+    if(exercise.cue.isNotBlank()) {
+        val cue = if ("_tech_" in exercise.key) "Variantenhinweis: ${exercise.cue}" else exercise.cue
+        Text(cue)
+    }
 }
 
 private val poses=buildMap { putAll(mapOf(
+    "swingDbBack" to floatArrayOf(163f, 60f, 147f, 76f, 100f, 90f, 129f, 96f, 97f, 109f, 133f, 101f, 101f, 112f, 119f, 111f, 119f, 140f, 125f, 114f, 125f, 140f),
+    "swingDbFront" to floatArrayOf(120f, 22f, 120f, 40f, 120f, 85f, 145f, 44f, 170f, 45f, 145f, 48f, 170f, 49f, 111f, 113f, 108f, 140f, 129f, 113f, 132f, 140f),
     "hangCleanLoad" to floatArrayOf(147f, 35f, 135f, 52f, 106f, 89f, 131f, 79f, 128f, 105f, 139f, 80f, 138f, 108f, 118f, 112f, 119f, 140f, 125f, 113f, 126f, 140f),
     "heelStart" to floatArrayOf(120f, 20f, 120f, 38f, 120f, 79f, 98f, 56f, 94f, 77f, 142f, 56f, 146f, 77f, 102f, 105f, 98f, 84f, 138f, 105f, 142f, 84f),
     "heelTap" to floatArrayOf(103f, 23f, 106f, 38f, 120f, 79f, 97f, 62f, 98f, 84f, 135f, 52f, 149f, 74f, 102f, 105f, 98f, 84f, 138f, 105f, 142f, 84f),
@@ -321,7 +330,7 @@ private val poses=buildMap { putAll(mapOf(
     put("wristWeightB", getValue("wristB"))
 }
 object PoseCoverage {
-    private fun validFrame(key: String) = poses[key]?.let { frame ->
+    private fun validFrame(key: String?) = key?.let(poses::get)?.let { frame ->
         frame.size == 22 && frame.all { it.isFinite() } &&
             frame.indices.all { frame[it] in 0f..(if (it % 2 == 0) 240f else 150f) }
     } ?: false
@@ -336,15 +345,17 @@ object PoseCoverage {
 }
 @Composable fun PoseGuide(exercise:Exercise,thumbnail:Boolean){
     val guide=PoseGuideLibrary.resolve(exercise.key) ?: return
+    val first = guide.first ?: return
+    val second = guide.second ?: return
     if(!PoseCoverage.hasFrames(exercise.key))return
-    if(thumbnail){PoseFrame(guide.first,Modifier.size(88.dp,72.dp))}
+    if(thumbnail){PoseFrame(first,Modifier.size(88.dp,72.dp))}
     else{
-        if (guide.first == guide.second) {
-            PoseFrame(guide.first, Modifier.fillMaxWidth().height(116.dp))
+        if (first == second) {
+            PoseFrame(first, Modifier.fillMaxWidth().height(116.dp))
             Text("Körperposition", style = MaterialTheme.typography.labelSmall)
         } else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Column(Modifier.weight(1f)){PoseFrame(guide.first,Modifier.fillMaxWidth().height(116.dp));Text("Ausgangsposition",style=MaterialTheme.typography.labelSmall)}
-            Column(Modifier.weight(1f)){PoseFrame(guide.second,Modifier.fillMaxWidth().height(116.dp));Text("Bewegungsposition",style=MaterialTheme.typography.labelSmall)}
+            Column(Modifier.weight(1f)){PoseFrame(first,Modifier.fillMaxWidth().height(116.dp));Text("Ausgangsposition",style=MaterialTheme.typography.labelSmall)}
+            Column(Modifier.weight(1f)){PoseFrame(second,Modifier.fillMaxWidth().height(116.dp));Text("Bewegungsposition",style=MaterialTheme.typography.labelSmall)}
         }
         Text(
             if ("_tech_" in exercise.key) "Referenz der Grundübung. Beachte den Variantenhinweis."
@@ -409,7 +420,7 @@ object PoseCoverage {
         if (key.startsWith("sumoBar")) {
             drawLine(accent, at(4)-Offset(22*s,0f), at(6)+Offset(22*s,0f), 6*s, StrokeCap.Round)
         }
-        if (key in setOf("chopLow", "chopHigh", "haloSide", "deadbugWeight", "legLowerWeight", "sumoLow", "sumoHigh")) {
+        if (key in setOf("swingDbBack", "swingDbFront", "chopLow", "chopHigh", "haloSide", "deadbugWeight", "legLowerWeight", "sumoLow", "sumoHigh")) {
             val middle = (at(4)+at(6))/2f
             drawLine(accent, middle-Offset(8*s,0f), middle+Offset(8*s,0f), 6*s, StrokeCap.Round)
         }

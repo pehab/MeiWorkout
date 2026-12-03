@@ -17,6 +17,9 @@ internal fun hasExercisePlayback(key: String) = PoseCoverage.hasSequence(key) ||
 @Composable
 internal fun ExerciseHelp(exercise: Exercise) {
     ExerciseInstruction(exercise)
+    if (PoseGuideLibrary.resolve(exercise.key) == null) {
+        Text("Für diese Übung fehlt noch eine vollständige Bewegungsanleitung.")
+    }
     ExerciseIllustration(exercise)
     val hasVisual = PoseCoverage.hasVisual(exercise.key) ||
         ExerciseArtwork.resolve(exercise.key) != null || IllustrationLibrary.resolve(exercise.key) != null
